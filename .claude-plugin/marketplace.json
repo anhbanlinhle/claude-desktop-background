@@ -1,0 +1,6 @@
+{
+  "name": "claude-sakura",
+  "description": "Sakura, a dark theme for Claude with a cherry branch and falling petals.",
+  "owner": { "name": "anhbanlinhle" },
+  "plugins": [{ "name": "sakura", "source": "./" }]
+}

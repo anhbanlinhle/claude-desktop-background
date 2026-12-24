@@ -1,5 +1,6 @@
 {
   "name": "sakura",
-  "version": "0.2.2",
-  "description": "Sakura at night: a dark plum look with a cherry bough in blossom, and petals that drift, scatter and settle around your pointer."
+  "version": "0.3.0",
+  "description": "Two dark themes with a live background, and a menu to switch between them: Sakura, a cherry bough whose petals fall in the night, and Moonlight, rain under a pale moon.",
+  "types": "./types/index.d.ts"
 }

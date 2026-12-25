@@ -133,6 +133,45 @@ const ice = makeColors({
   },
 })
 
+// Autumn: brown-black surfaces like wet bark, and the orange of a lit maple leaf for what you act on.
+const ember = makeColors({
+  label: 'Autumn',
+  only: 'dark',
+  roles: {
+    accent: {
+      seed: '#f0a062',
+      fillShade: 400,
+      stops: { 100: '#fde4cd', 250: '#ea9a5b', 300: '#f3a76d', 400: '#c8713a', 450: '#b3612e', 600: '#743c1a' },
+    },
+    danger: { seed: '#e8604a', fillShade: 300 },
+    success: { seed: '#9ab36c', fillShade: 300 },
+    warning: '#e0bd5e',
+    pro: '#c9a0dc',
+  },
+  dark: {
+    gray: {
+      anchors: {
+        'surface-0': '#17100b',
+        'surface-1': '#201710',
+        'surface-2': '#281d15',
+        'surface-3': '#31241a',
+        'text-primary': '#fbeee2',
+        'text-secondary': '#dcc6b3',
+        'text-muted': '#b7a08c',
+      },
+    },
+    git: {
+      added: '#a5cc7e',
+      removed: '#ff8a80',
+      modified: '#ecc96c',
+      merged: '#c9aef2',
+      closed: '#f58fa2',
+      conflicting: '#f5a56e',
+      draft: '#bfae9f',
+    },
+  },
+})
+
 /**
  * What a theme's scene goes by, and the color of the sidebar and the message box, which are dark
  * glass over it. No veil over the scene itself: the shaders dim what is behind words instead.
@@ -208,6 +247,29 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
       },
     },
     problems: ice.problems,
+  },
+  autumn: {
+    name: 'Autumn',
+    about: 'Falling leaves',
+    theme: {
+      overrideColorScheme: 'dark',
+      backdrop: nightOver('#17100b'),
+      colors: {
+        ...ember.theme,
+        inputs: { dark: { ...ember.theme.inputs.dark, 'bg-user-message': '#43260f', 'text-user-message': '#fdf1e6' } },
+      },
+    },
+    // Your own messages: a leaf, round but for the corners where its stalk and its tip are.
+    style: {
+      UserMessage: {
+        color: 'text-user-message',
+        backgroundColor: 'bg-user-message',
+        radius: [5, 18, 5, 18],
+        borderColor: 'border-accent',
+        borderWidth: 1,
+      },
+    },
+    problems: ember.problems,
   },
 }
 

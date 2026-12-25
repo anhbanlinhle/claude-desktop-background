@@ -4,6 +4,7 @@ import { expect, test } from 'claude-code/testing'
 import { blend } from '../hooks/blend'
 import { LOOK_IDS, LOOKS } from '../hooks/looks'
 import { checkColors } from '../hooks/make-colors.js'
+import { MAPLE } from '../hooks/leaves-still'
 import { NIGHT } from '../hooks/night'
 import { RAIN } from '../hooks/rain-still'
 import { SNOW, SNOW_AT_REST } from '../hooks/snow-still'
@@ -13,6 +14,7 @@ const SCENES = {
   sakura: { file: 'hooks/petals.ts', still: NIGHT },
   moonlight: { file: 'hooks/rain.ts', still: RAIN },
   snowfall: { file: 'hooks/snow.ts', still: SNOW },
+  autumn: { file: 'hooks/leaves.ts', still: MAPLE },
 } as const
 
 /** The words by which Desktop tells a scene that moves. */
@@ -119,26 +121,27 @@ test('every theme is one Desktop paints, and so is every step from one to anothe
       }
     }
   }
-  // The newer two have no advice left open either.
-  for (const { problems, theme } of [LOOKS.moonlight, LOOKS.snowfall]) {
+  // The newer ones have no advice left open either.
+  for (const { problems, theme } of [LOOKS.moonlight, LOOKS.snowfall, LOOKS.autumn]) {
     expect([...problems, ...checkColors(theme.colors)]).toEqual([])
   }
 })
 
-test('so is every step of a change that starts halfway through another one', () => {
-  const steps = [1, 2, 3, 4, 5].map(step => step / 6)
-  const colors = (id: (typeof LOOK_IDS)[number]) => LOOKS[id].theme.colors
-  for (const from of LOOK_IDS) {
-    for (const to of LOOK_IDS.filter(id => id !== from)) {
+// The way back passes the same colors, so each two themes are looked at once. One test for each two
+// of them: all in one would run out of time as themes are added.
+for (const [i, from] of LOOK_IDS.entries()) {
+  for (const to of LOOK_IDS.slice(i + 1)) {
+    test(`so is every step of a change that starts halfway between ${from} and ${to}`, () => {
+      const steps = [1, 2, 3, 4, 5].map(step => step / 6)
       for (const half of steps) {
-        const middle = blend(colors(from), colors(to), half)
+        const middle = blend(LOOKS[from].theme.colors, LOOKS[to].theme.colors, half)
         for (const next of LOOK_IDS) {
-          expect(steps.flatMap(part => refused(blend(middle, colors(next), part)))).toEqual([])
+          expect(steps.flatMap(part => refused(blend(middle, LOOKS[next].theme.colors, part)))).toEqual([])
         }
       }
-    }
+    })
   }
-})
+}
 
 test('every theme names the same colors and the same style, so each of them has something to cross over to', () => {
   const names = (value: unknown): unknown =>
@@ -161,6 +164,21 @@ test('the cherry bough is whole without its motion', () => {
   expect(petals.every(tag => tag.includes(' opacity=".85"') && tag.includes('animation-delay:-'))).toBe(true)
   expect(held.includes(' opacity="0"')).toBe(false)
   expect(held.includes('class="tree"')).toBe(true)
+})
+
+test('the maple is whole without its motion, and its leaves run from deep red to orange', () => {
+  const held = MAPLE.replace(/<style>[^]*?<\/style>/, '')
+  const falling = held.match(/<g class="f"[^>]*>/g) ?? []
+  expect(falling.length >= 20).toBe(true)
+  expect(falling.every(tag => tag.includes(' opacity=".85"') && tag.includes('animation-delay:-'))).toBe(true)
+
+  const inks = [...held.matchAll(/<use [^>]*fill="#(\w\w)(\w\w)(\w\w)"/g)].map(ink => ink.slice(1).map(part => parseInt(part, 16)))
+  const [greenest, reddest] = [Math.max, Math.min].map(pick => pick(...inks.map(([red = 1, green = 0]) => green / red)))
+  // Every one is warm: more red than green, more green than blue or close to it.
+  expect(inks.length > 100).toBe(true)
+  expect(inks.every(([red = 0, green = 0, blue = 0]) => red > 1.5 * green && red > 2 * blue)).toBe(true)
+  expect((reddest ?? 1) < 0.27 && (greenest ?? 0) > 0.45).toBe(true)
+  expect(new Set(inks.map(String)).size > 80).toBe(true)
 })
 
 test('the live scene can tell the frost from all else in the picture it takes it from', () => {

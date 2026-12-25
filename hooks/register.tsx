@@ -5,6 +5,7 @@ import type { LookId } from '../types'
 import { changeTo, lookOn, sceneOn, wear } from './change'
 import { isLookId, LOOK_IDS, LOOKS } from './looks'
 import { CLOSE } from './menu'
+import { MAPLE } from './leaves-still'
 import { NIGHT } from './night'
 import { RAIN } from './rain-still'
 import { SNOW, SNOW_AT_REST } from './snow-still'
@@ -19,6 +20,7 @@ const atRest = (svg: string): string =>
 
 const NIGHT_AT_REST = atRest(NIGHT)
 const RAIN_AT_REST = atRest(RAIN)
+const MAPLE_AT_REST = atRest(MAPLE)
 
 const NAMES = LOOK_IDS.map(id => LOOKS[id].name).join(', ')
 
@@ -223,6 +225,16 @@ export const register: Register = on => {
             <Svg
               source={isDesktop ? SNOW_AT_REST : SNOW}
               alt="Snow falling at night under moonlit clouds, frost growing over the window"
+              isInteractive
+            />
+          </Shader>
+        )
+      case 'autumn':
+        return (
+          <Shader module="./leaves.ts" values={values}>
+            <Svg
+              source={isDesktop ? MAPLE_AT_REST : MAPLE}
+              alt="A maple branch in a misty autumn wood, its red and orange leaves falling"
               isInteractive
             />
           </Shader>

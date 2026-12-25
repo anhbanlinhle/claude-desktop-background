@@ -3,7 +3,7 @@ export type LookId = 'sakura' | 'moonlight' | 'snowfall' | 'autumn' | 'radioacti
 
 declare module 'claude-code' {
   interface PluginState {
-    sakura: {
+    'desktop-background': {
       /** The theme that is on, or that the app is going over to. */
       look: LookId
       /**

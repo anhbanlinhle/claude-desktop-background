@@ -5,8 +5,8 @@ import type { LookId } from '../types'
 import { blend } from './blend'
 import { LOOKS } from './looks'
 
-const worn = atom({ plugin: 'sakura', key: 'look' } as const, 'sakura')
-const scene = atom({ plugin: 'sakura', key: 'scene' } as const, { look: 'sakura', isAwake: true, isRising: false })
+const worn = atom({ plugin: 'desktop-background', key: 'look' } as const, 'sakura')
+const scene = atom({ plugin: 'desktop-background', key: 'scene' } as const, { look: 'sakura', isAwake: true, isRising: false })
 
 /** The theme that is on in this session. What draws it is drawn again when it changes. */
 export async function lookOn($: EngineInterface): Promise<LookId> {

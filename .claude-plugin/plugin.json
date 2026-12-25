@@ -1,6 +1,9 @@
 {
-  "name": "sakura",
-  "version": "0.11.0",
-  "description": "Five dark themes with a live background, and a picker to switch between them: Sakura, a cherry bough whose petals fall in the night; Moonlight, rain on the window and lightning under a bright moon; Snowfall, snow and frost under drifting clouds; Autumn, an orange sunset over a wood deep in fallen leaves, with a lit pumpkin, an owl and passing geese; and Radioactive, a flooded vault where glowing green sludge drips from a rusty pipe.",
+  "name": "desktop-background",
+  "version": "0.12.0",
+  "description": "Live, interactive backgrounds for the Claude desktop app, each with dark colors to match. They move behind your conversation, answer your pointer and your clicks, and dim behind the words. Pick one beside the message box or with /switch-theme: Sakura (falling petals), Moonlight (rain and lightning), Snowfall (frost and snow), Autumn (falling leaves) or Radioactive (glowing sludge).",
+  "homepage": "https://github.com/anhbanlinhle/claude-desktop-background",
+  "repository": "https://github.com/anhbanlinhle/claude-desktop-background",
+  "keywords": ["background", "theme", "dark", "live", "interactive", "desktop"],
   "types": "./types/index.d.ts"
 }

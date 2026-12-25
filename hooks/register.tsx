@@ -28,7 +28,7 @@ const VAULT_AT_REST = atRest(VAULT)
 const NAMES = LOOK_IDS.map(id => LOOKS[id].name).join(', ')
 
 /** Whether the menu of themes is open. */
-const isMenuOpen = atom({ plugin: 'sakura', key: 'isMenuOpen' } as const, false)
+const isMenuOpen = atom({ plugin: 'desktop-background', key: 'isMenuOpen' } as const, false)
 
 /** How often a session looks whether a theme was picked in another one. */
 const FOLLOW_MS = 3000
@@ -220,7 +220,7 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
-    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.plugin !== 'sakura') {
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.plugin !== 'desktop-background') {
       return next(e)
     }
     const { Shader, Svg } = $.ui.resolve(e)

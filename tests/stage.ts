@@ -46,7 +46,7 @@ export const CHANGED_MS = 5000
 
 /** Where the picker is: right of the message box, with the room a window of 1512 pixels leaves there. */
 export const BESIDE = {
-  plugin: 'sakura',
+  plugin: 'desktop-background',
   surface: 'desktop',
   component: 'BesidePrompt',
   requestId: 'site:beside-prompt',
@@ -57,7 +57,7 @@ export const BESIDE = {
 export const SQUEEZED = { ...BESIDE, props: { ...BESIDE.props, maxColumns: 1, floatColumns: 76 } } as const
 
 export const HINT = {
-  plugin: 'sakura',
+  plugin: 'desktop-background',
   surface: 'desktop',
   component: 'PromptHint',
   requestId: 'prompt-hint',
@@ -65,11 +65,11 @@ export const HINT = {
 } as const
 
 export const BACKDROP = {
-  plugin: 'sakura',
+  plugin: 'desktop-background',
   surface: 'desktop',
   component: 'Backdrop',
   requestId: 'backdrop',
-  props: { scene: 'night', plugin: 'sakura', glass: { blur: 0, tint: '#170f16', opacity: 0 }, overrideColorScheme: 'dark' },
+  props: { scene: 'night', plugin: 'desktop-background', glass: { blur: 0, tint: '#170f16', opacity: 0 }, overrideColorScheme: 'dark' },
 } as const
 
 /** What the menu says of each theme. */

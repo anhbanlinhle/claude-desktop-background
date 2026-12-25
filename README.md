@@ -1,18 +1,30 @@
-# Sakura
+# Claude Desktop Background
 
-Five dark themes for Claude, each with a live background, and a picker to switch between them.
+Live, interactive backgrounds for the Claude desktop app. Each is a small world that moves behind your conversation and answers your pointer and your clicks, and it comes with dark colors to match: together they are a theme.
 
-- **Sakura**: a cherry branch in blossom hangs over a plum-black night, and pastel pink petals fall across the window. They drift on a light breeze, scatter when you click, and sometimes settle on the prompt box.
-- **Moonlight**: rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Now and then lightning strikes beside your words, or only lights the clouds from inside. Your pointer wipes the glass, and a click shakes drops loose.
-- **Snowfall**: snow falls under moonlit clouds on a blue-black night, and frost grows over the window from the corner. Your pointer melts the frost, which freezes over again, and stirs the snow. A click throws up a puff of it.
-- **Autumn**: the sun goes down behind misty hills, and its rays fall through a wood deep in leaves. More tumble from a maple, each in a shade of its own from red to amber, and sometimes one settles on the prompt box. Gusts stir them up, from the ground too, and so does your pointer, which glows like a lantern. A click shakes more loose. An owl blinks, turns its head after your pointer and puffs up when you click it. The candle in a carved pumpkin flares at a click and throws sparks. Every minute or so, geese cross the sky.
-- **Radioactive**: a rusty pipe leaks glowing green sludge into the black water of a flooded vault, next to a drum that bobs and leaks too. Your pointer lights up glow-in-the-dark paint that is hidden on the wall, the sludge reaches for it, and the dial climbs as it comes near the leak. A click throws sludge at the wall, where it sticks and runs down, or makes rings in the water that rock the drum.
+## What it does
 
-The colors stay dark whatever mode Claude is in, and the scene dims behind the conversation so the words stay easy to read.
+- **Five live backgrounds.** Your graphics chip draws them as you watch, with light, depth and weather. No two moments are the same.
+- **You can play with them.** The pointer stirs the air, wipes the glass, melts the frost, or is a lantern in the wood. A click shakes petals, drops, snow, leaves or sludge loose.
+- **Things happen by themselves.** Lightning strikes now and then, geese cross the sky, a leaf settles on the message box, a leak gets worse for some seconds.
+- **The whole app matches.** Panels, text, links, buttons, code changes and your own messages take their colors from the background. It all stays dark, whatever mode Claude is in.
+- **You can always read.** The scene dims behind the words, with no blur and no panel over it.
+- **A picker beside the message box**, made like the one for the model. `/switch-theme` does the same from the keyboard.
+- **Smooth changes.** One scene melts away, the colors cross over, and the next scene rises.
+- **It remembers.** Your choice is kept for new sessions and after a restart, and other open sessions follow.
+- **It adapts to your computer.** It draws at most 30 pictures a second, and less sharp ones where the graphics are slow. Where no live scene can play, as on a phone or when your system asks for less motion, a still picture takes its place.
 
 It is made for the Claude desktop app, and was tested with Claude Code 2.1.355 on a Mac.
 
-## Switch between the themes
+## The backgrounds
+
+- **Sakura**: a cherry branch in blossom hangs over a plum-black night, and pastel pink petals fall across the window. They drift on a light breeze, scatter when you click, and sometimes settle on the message box.
+- **Moonlight**: rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Now and then lightning strikes beside your words, or only lights the clouds from inside. Your pointer wipes the glass, and a click shakes drops loose.
+- **Snowfall**: snow falls under moonlit clouds on a blue-black night, and frost grows over the window from the corner. Your pointer melts the frost, which freezes over again, and stirs the snow. A click throws up a puff of it.
+- **Autumn**: the sun goes down behind misty hills, and its rays fall through a wood deep in leaves. More tumble from a maple, each in a shade of its own from red to amber, and sometimes one settles on the message box. Gusts stir them up, from the ground too, and so does your pointer, which glows like a lantern. A click shakes more loose. An owl blinks, turns its head after your pointer and puffs up when you click it. The candle in a carved pumpkin flares at a click and throws sparks. Every minute or so, geese cross the sky.
+- **Radioactive**: a rusty pipe leaks glowing green sludge into the black water of a flooded vault, next to a drum that bobs and leaks too. Your pointer lights up glow-in-the-dark paint that is hidden on the wall, the sludge reaches for it, and the dial climbs as it comes near the leak. A click throws sludge at the wall, where it sticks and runs down, or makes rings in the water that rock the drum.
+
+## Switch between them
 
 The button with the name of the theme that is on stands to the right of the message box, level with the model name. Click it to open a small menu of themes, then click the one you want. The menu floats and moves nothing. The check mark shows which one is on.
 
@@ -31,25 +43,35 @@ Your choice is kept for new sessions and after a restart. Other sessions you hav
 At the prompt of a terminal session:
 
 ```
-/plugin install sakura --marketplace anhbanlinhle/claude-sakura
+/plugin install desktop-background --marketplace anhbanlinhle/claude-desktop-background
 ```
 
-Answer `y` to add the marketplace, then press Enter to install the theme for all your projects.
+Answer `y` to add the marketplace, then press Enter to install it for all your projects.
 
 From a shell:
 
 ```
-claude plugin install sakura --marketplace anhbanlinhle/claude-sakura
+claude plugin install desktop-background --marketplace anhbanlinhle/claude-desktop-background
 ```
 
-In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, then Add marketplace with `anhbanlinhle/claude-sakura`, then Add plugin.
+In the desktop app, where `/plugin` does not run: click + next to the prompt box, then Plugins, then Add marketplace with `anhbanlinhle/claude-desktop-background`, then Add plugin.
 
-Sessions that were already open in the desktop app show the theme after you restart the app.
+Sessions that were already open in the desktop app show the background after you restart the app.
 
 This repository is private, so you need two things first: an invitation to it on GitHub, and a computer where git can already reach GitHub (an SSH key, or `gh auth login` followed by `gh auth setup-git`). The install does not ask you to sign in.
 
+### If you have it under its old name
+
+Up to version 0.11.0 this plugin was called `sakura`, in a repository called `claude-sakura`. Remove that one before you install this one, or both paint the app. Then pick your theme once more.
+
+```
+claude plugin uninstall sakura
+claude plugin marketplace remove claude-sakura
+```
+
 ## What is inside
 
+- `.claude-plugin/` holds the names: the plugin is `desktop-background`, and its marketplace is `claude-desktop-background`, like this repository. Claude takes no plugin whose own name starts with `claude-`. What the mod keeps goes by the plugin's name as well, in `types/index.d.ts`, `hooks/change.ts` and `hooks/register.tsx`.
 - `hooks/register.tsx` puts the theme on, finds the picker its place and puts the scene behind the app.
 - `hooks/button.tsx` is the picker's button. It is not in the row with the model name because the app makes the button of a mod 14 pixels high there and cuts off its letters.
 - `hooks/menu.tsx` is the menu of themes. The app lets it be 14 lines high at most and cuts off the rest, so `fit` there makes the rows lower as themes are added, and leaves out the words beside the names where the room is narrow. From ten themes on, the menu shows the names in columns.

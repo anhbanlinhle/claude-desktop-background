@@ -2,6 +2,7 @@ import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
 import { LOOK_IDS, LOOKS } from '../hooks/looks'
+import { fit } from '../hooks/menu'
 import { BACKDROP, BESIDE, CHANGED_MS, FOOTER, HINT, onRow, pick, pressButton, stage, START } from './stage'
 
 /** What the picker's button says, and which themes its menu names while that is open. */
@@ -73,6 +74,40 @@ test('the row under the pointer lights up, and with none there the theme that is
   await beside.pointer({ type: 'leave', x: 0, y: 0 })
   expect(await lit()).toEqual(['sakura'])
   await beside.unmount()
+})
+
+test('the menu fits the lines the app gives it, however many themes there are', () => {
+  for (let count = 1; count <= 24; count++) {
+    for (let lines = 3; lines <= 14; lines++) {
+      const { down, height } = fit(count, lines)
+      // Its edges take a line, and a row lower than this cuts its letters.
+      expect(Math.min(count, down) * height + 1 <= lines).toBe(true)
+      expect(height >= 1.4).toBe(true)
+    }
+  }
+  expect([4, 5, 9, 10].map(count => fit(count, 14).says)).toEqual(['under', 'under', 'beside', 'name'])
+})
+
+test('with few lines the menu puts the names in columns, and each can still be picked', async ($, on) => {
+  const { saved } = stage(on)
+  await $.session.start(START)
+  const lines = 5
+  const { down, height, says } = fit(LOOK_IDS.length, lines)
+  expect(says).toBe('name')
+  for (const [i, id] of LOOK_IDS.entries()) {
+    await pressButton($)
+    const beside = await $.ui.mount({ ...BESIDE, props: { ...BESIDE.props, floatRows: lines } })
+    const columns = (await beside.findAll({ type: 'Box', in: 'themes' })).filter(box => box.key?.startsWith('from '))
+    expect(columns).toHaveLength(Math.ceil(LOOK_IDS.length / down))
+    const wide = Number(columns[0]?.props.width)
+    const x = (Math.floor(i / down) + 0.5) * wide
+    const y = ((i % down) + 0.5) * height
+    const at = { x: Math.floor(x), y: Math.floor(y), fine: { x, y } }
+    await beside.pointer({ type: 'down', button: 'left', ...at })
+    await beside.pointer({ type: 'up', button: 'left', ...at })
+    await beside.unmount()
+    expect(saved).toEqual({ look: id })
+  }
 })
 
 test('a pick shows its name at once, closes the menu and is saved', async ($, on) => {

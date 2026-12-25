@@ -6,6 +6,7 @@ import { LOOK_IDS, LOOKS } from '../hooks/looks'
 import { checkColors } from '../hooks/make-colors.js'
 import { MAPLE } from '../hooks/leaves-still'
 import { NIGHT } from '../hooks/night'
+import { VAULT } from '../hooks/ooze-still'
 import { RAIN } from '../hooks/rain-still'
 import { SNOW, SNOW_AT_REST } from '../hooks/snow-still'
 import { BACKDROP, stage, START } from './stage'
@@ -15,6 +16,7 @@ const SCENES = {
   moonlight: { file: 'hooks/rain.ts', still: RAIN },
   snowfall: { file: 'hooks/snow.ts', still: SNOW },
   autumn: { file: 'hooks/leaves.ts', still: MAPLE },
+  radioactive: { file: 'hooks/ooze.ts', still: VAULT },
 } as const
 
 /** The words by which Desktop tells a scene that moves. */
@@ -122,7 +124,7 @@ test('every theme is one Desktop paints, and so is every step from one to anothe
     }
   }
   // The newer ones have no advice left open either.
-  for (const { problems, theme } of [LOOKS.moonlight, LOOKS.snowfall, LOOKS.autumn]) {
+  for (const { problems, theme } of [LOOKS.moonlight, LOOKS.snowfall, LOOKS.autumn, LOOKS.radioactive]) {
     expect([...problems, ...checkColors(theme.colors)]).toEqual([])
   }
 })
@@ -179,6 +181,27 @@ test('the maple is whole without its motion, and its leaves run from deep red to
   expect(inks.every(([red = 0, green = 0, blue = 0]) => red > 1.5 * green && red > 2 * blue)).toBe(true)
   expect((reddest ?? 1) < 0.27 && (greenest ?? 0) > 0.45).toBe(true)
   expect(new Set(inks.map(String)).size > 80).toBe(true)
+})
+
+test('the vault is whole without its motion, with a drop in plain sight at each leak', () => {
+  const held = VAULT.replace(/<style>[^]*?<\/style>/, '')
+  const drops = held.match(/<g class="d"[^>]*>/g) ?? []
+  const rings = held.match(/<ellipse class="o"[^>]*>/g) ?? []
+  expect(drops).toHaveLength(3)
+  expect(drops.every(tag => tag.includes('--d:') && tag.includes('animation-delay:-'))).toBe(true)
+  // Each has its ring where it lands, which keeps time with it.
+  const pace = (tag: string) => tag.match(/animation-duration:[^"]*/)?.[0]
+  expect(rings.map(pace)).toEqual(drops.map(pace))
+  expect(held.includes(' opacity="0"')).toBe(false)
+
+  // The wall, the water and the light on them are green: only the things in it have other colors.
+  const light = held.match(/<(?:linear|radial)Gradient id="(?:wall|light|halo|deep)"[^]*?<\/(?:linear|radial)Gradient>/g) ?? []
+  const wall = light.join('') + held.slice(held.indexOf('</defs>'), held.indexOf('class="corner"'))
+  const inks = [...wall.matchAll(/(?:fill|stroke|stop-color)="#(\w\w)(\w\w)(\w\w)"/g)].map(ink => ink.slice(1).map(part => parseInt(part, 16)))
+  const greens = inks.filter(([, green = 0]) => green > 24)
+  expect(light).toHaveLength(4)
+  expect(greens.length > 8).toBe(true)
+  expect(greens.filter(([red = 0, green = 0, blue = 0]) => green < red || green < blue)).toEqual([])
 })
 
 test('the live scene can tell the frost from all else in the picture it takes it from', () => {

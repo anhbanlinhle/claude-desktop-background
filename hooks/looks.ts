@@ -172,6 +172,46 @@ const ember = makeColors({
   },
 })
 
+// Radioactive: green-black surfaces, and the green of a chart that glows in the dark for what you
+// act on. Success is a cooler green, so the two don't look alike.
+const acid = makeColors({
+  label: 'Radioactive',
+  only: 'dark',
+  roles: {
+    accent: {
+      seed: '#a5dc62',
+      fillShade: 400,
+      stops: { 100: '#e6f8cd', 250: '#9bd35a', 300: '#abdf6c', 400: '#6c9f35', 450: '#5b8a2b', 600: '#38581a' },
+    },
+    danger: { seed: '#ec6a50', fillShade: 300 },
+    success: { seed: '#5fc3a4', fillShade: 300 },
+    warning: '#e6c955',
+    pro: '#b9a6ea',
+  },
+  dark: {
+    gray: {
+      anchors: {
+        'surface-0': '#0b110b',
+        'surface-1': '#111911',
+        'surface-2': '#172116',
+        'surface-3': '#1d2a1b',
+        'text-primary': '#edf7e7',
+        'text-secondary': '#c3d4ba',
+        'text-muted': '#98ac8f',
+      },
+    },
+    git: {
+      added: '#78d3a6',
+      removed: '#ff8a7c',
+      modified: '#e8d06a',
+      merged: '#c0adf5',
+      closed: '#f08fa6',
+      conflicting: '#f0ae76',
+      draft: '#acbaa4',
+    },
+  },
+})
+
 /**
  * What a theme's scene goes by, and the color of the sidebar and the message box, which are dark
  * glass over it. No veil over the scene itself: the shaders dim what is behind words instead.
@@ -270,6 +310,29 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
       },
     },
     problems: ember.problems,
+  },
+  radioactive: {
+    name: 'Radioactive',
+    about: 'Glowing sludge',
+    theme: {
+      overrideColorScheme: 'dark',
+      backdrop: nightOver('#0b110b'),
+      colors: {
+        ...acid.theme,
+        inputs: { dark: { ...acid.theme.inputs.dark, 'bg-user-message': '#20381a', 'text-user-message': '#f1fae9' } },
+      },
+    },
+    // Your own messages: nearly flat on top and round below, like a drop that hangs.
+    style: {
+      UserMessage: {
+        color: 'text-user-message',
+        backgroundColor: 'bg-user-message',
+        radius: [6, 6, 18, 18],
+        borderColor: 'border-accent',
+        borderWidth: 1,
+      },
+    },
+    problems: acid.problems,
   },
 }
 

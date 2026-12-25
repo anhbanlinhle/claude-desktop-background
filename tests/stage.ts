@@ -3,6 +3,7 @@ import { mock } from 'claude-code/testing'
 import type { Engine, MockClock } from 'claude-code/testing'
 
 import { LOOK_IDS } from '../hooks/looks'
+import { fit } from '../hooks/menu'
 
 /** What a test sees, and moves, of the world beneath the mod. */
 export type Stage = {
@@ -86,7 +87,7 @@ export async function pressButton($: Engine): Promise<void> {
 
 /** The middle of the row of a theme in the menu. */
 export const onRow = (id: string) => {
-  const y = (LOOK_IDS.findIndex(known => known === id) + 0.5) * 2.9
+  const y = (LOOK_IDS.findIndex(known => known === id) + 0.5) * fit(LOOK_IDS.length, BESIDE.props.floatRows).height
   return { x: 2, y: Math.floor(y), fine: { x: 2.5, y } }
 }
 

@@ -1,11 +1,12 @@
 # Sakura
 
-Four dark themes for Claude, each with a live background, and a picker to switch between them.
+Five dark themes for Claude, each with a live background, and a picker to switch between them.
 
 - **Sakura**: a cherry branch in blossom hangs over a plum-black night, and pastel pink petals fall across the window. They drift on a light breeze, scatter when you click, and sometimes settle on the prompt box.
 - **Moonlight**: rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Now and then lightning strikes beside your words, or only lights the clouds from inside. Your pointer wipes the glass, and a click shakes drops loose.
 - **Snowfall**: snow falls under moonlit clouds on a blue-black night, and frost grows over the window from the corner. Your pointer melts the frost, which freezes over again, and stirs the snow. A click throws up a puff of it.
 - **Autumn**: a maple branch hangs in a misty wood at dusk, and its leaves tumble down, each in a shade of its own from deep red to orange. Your pointer stirs them, a click shakes more loose, and now and then one settles on the prompt box.
+- **Radioactive**: a rusty pipe leaks glowing green sludge into the black water of a flooded vault, next to a drum that bobs and leaks too. Your pointer lights up glow-in-the-dark paint that is hidden on the wall, the sludge reaches for it, and the dial climbs as it comes near the leak. A click throws sludge at the wall, where it sticks and runs down, or makes rings in the water that rock the drum.
 
 The colors stay dark whatever mode Claude is in, and the scene dims behind the conversation so the words stay easy to read.
 
@@ -48,7 +49,7 @@ This repository is private, so you need two things first: an invitation to it on
 ## What is inside
 
 - `hooks/register.tsx` puts the theme on, draws the picker's button and puts the scene behind the app.
-- `hooks/menu.tsx` is the menu of themes.
+- `hooks/menu.tsx` is the menu of themes. The app lets it be 14 lines high at most and cuts off the rest, so `fit` there makes the rows lower as themes are added. From ten themes on, the menu shows names only, in columns.
 - `hooks/looks.ts` holds the themes: names, colors and the shape of your messages.
 - `hooks/change.ts` goes from one theme to another, and `hooks/blend.ts` works out the colors in between.
 - `hooks/petals.ts` is Sakura's live scene: the branch, the flowers and the falling petals.
@@ -56,6 +57,7 @@ This repository is private, so you need two things first: an invitation to it on
 - `hooks/rain.ts` is Moonlight's live scene, and `hooks/rain-still.ts` is its still picture. In the live scene, `storm` decides when lightning comes: the line that sets `wait` says how many seconds until the next strike. Phones show the still picture, where three strikes take turns.
 - `hooks/snow.ts` is Snowfall's live scene, and `hooks/snow-still.ts` is its still picture. The live scene takes the frost from that picture by its color, so if you change the colors there, change `drawn` in `snow.ts` to match.
 - `hooks/leaves.ts` is Autumn's live scene, and `hooks/leaves-still.ts` is its still picture. `shade` in the live scene turns a leaf's own number into its color.
+- `hooks/ooze.ts` is Radioactive's live scene, and `hooks/ooze-still.ts` is its still picture. In the live scene, `DRIP` says where sludge hangs and how far it stretches, `RIPEN` how many seconds pass from one drop to the next, and `surge` makes the leak worse for some seconds now and then.
 - `hooks/make-colors.js` works out the full set of colors from a few, and checks that text stays readable.
 - `types/index.d.ts` names what the mod keeps while a session runs, such as which theme is on.
 - `tests/` checks the themes, the picker and the change from one theme to another. Run it with `claude plugin test .` in this folder.
@@ -66,7 +68,7 @@ If you change the shapes in `petals.ts` or `leaves.ts`, keep them few and large.
 
 1. Give it a short id in `LookId`, in `types/index.d.ts`.
 2. Write its entry in `hooks/looks.ts`. Name the same colors as the other themes do, or the change between them jumps. Give `nightOver` a very dark color for the sidebar and the message box.
-3. Make its live scene and its still picture. The live scene takes two values. When `awake` goes to 0, everything but the plain background has to be gone within half a second, because the app then holds the picture still while it loads the next scene. While `rises` is 1, the scene starts as its plain background and brings the rest in. `shown` in `petals.ts`, `rain.ts`, `snow.ts` and `leaves.ts` does both.
+3. Make its live scene and its still picture. The live scene takes two values. When `awake` goes to 0, everything but the plain background has to be gone within half a second, because the app then holds the picture still while it loads the next scene. While `rises` is 1, the scene starts as its plain background and brings the rest in. `shown` in each of the live scenes here does both.
 4. Add a case for it to the `Backdrop` hook in `hooks/register.tsx`, and a line to `SCENES` in `tests/look.test.tsx`.
 
 The picker and `/switch-theme` find it by themselves. The tests check that the app accepts its colors, and every color on the way to and from the other themes.

@@ -7,6 +7,7 @@ import { isLookId, LOOK_IDS, LOOKS } from './looks'
 import { CLOSE } from './menu'
 import { MAPLE } from './leaves-still'
 import { NIGHT } from './night'
+import { VAULT } from './ooze-still'
 import { RAIN } from './rain-still'
 import { SNOW, SNOW_AT_REST } from './snow-still'
 
@@ -21,6 +22,7 @@ const atRest = (svg: string): string =>
 const NIGHT_AT_REST = atRest(NIGHT)
 const RAIN_AT_REST = atRest(RAIN)
 const MAPLE_AT_REST = atRest(MAPLE)
+const VAULT_AT_REST = atRest(VAULT)
 
 const NAMES = LOOK_IDS.map(id => LOOKS[id].name).join(', ')
 
@@ -160,7 +162,7 @@ export const register: Register = on => {
             borderStyle="round"
             borderColor="promptBorder"
           >
-            <Client key="themes" module="./menu.tsx" props={{ rows }} />
+            <Client key="themes" module="./menu.tsx" props={{ rows, lines: e.props.floatRows }} />
           </Box>
         </Box>
       </Box>
@@ -235,6 +237,16 @@ export const register: Register = on => {
             <Svg
               source={isDesktop ? MAPLE_AT_REST : MAPLE}
               alt="A maple branch in a misty autumn wood, its red and orange leaves falling"
+              isInteractive
+            />
+          </Shader>
+        )
+      case 'radioactive':
+        return (
+          <Shader module="./ooze.ts" values={values}>
+            <Svg
+              source={isDesktop ? VAULT_AT_REST : VAULT}
+              alt="Glowing green sludge dripping from a rusty pipe into the black water of a concrete vault"
               isInteractive
             />
           </Shader>

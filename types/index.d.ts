@@ -1,5 +1,5 @@
 /** The themes to pick from. */
-export type LookId = 'sakura' | 'moonlight' | 'snowfall' | 'autumn' | 'radioactive'
+export type LookId = 'sakura' | 'moonlight' | 'snowfall' | 'autumn' | 'radioactive' | 'inferno' | 'sunflower'
 
 declare module 'claude-code' {
   interface PluginState {

@@ -4,9 +4,9 @@ Live, interactive backgrounds for the Claude desktop app. Each is a small world 
 
 ## What it does
 
-- **Five live backgrounds.** Your graphics chip draws them as you watch, with light, depth and weather. No two moments are the same.
-- **You can play with them.** The pointer stirs the air, wipes the glass, melts the frost, or is a lantern in the wood. A click shakes petals, drops, snow, leaves or sludge loose.
-- **Things happen by themselves.** Lightning strikes now and then, geese cross the sky, a leaf settles on the message box, a leak gets worse for some seconds.
+- **Seven live backgrounds.** Your graphics chip draws them as you watch, with light, depth and weather. No two moments are the same.
+- **You can play with them.** The pointer stirs the air, wipes the glass, melts the frost, bends flames, is a lantern in the wood, or the sun of a field of sunflowers. A click shakes petals, drops, snow, leaves or sludge loose, throws sparks, or wakes what sleeps.
+- **Things happen by themselves.** Lightning strikes now and then, geese or bats pass by, a leaf settles on the message box, a leak gets worse for some seconds, a volcano rumbles, a hot-air balloon drifts across the sky.
 - **The whole app matches.** Panels, text, links, buttons, code changes and your own messages take their colors from the background. It all stays dark, whatever mode Claude is in.
 - **You can always read.** The scene dims behind the words, with no blur and no panel over it.
 - **A picker beside the message box**, made like the one for the model. `/switch-theme` does the same from the keyboard.
@@ -18,11 +18,47 @@ It is made for the Claude desktop app, and was tested with Claude Code 2.1.355 o
 
 ## The backgrounds
 
-- **Sakura**: a cherry branch in blossom hangs over a plum-black night, and pastel pink petals fall across the window. They drift on a light breeze, scatter when you click, and sometimes settle on the message box.
-- **Moonlight**: rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Now and then lightning strikes beside your words, or only lights the clouds from inside. Your pointer wipes the glass, and a click shakes drops loose.
-- **Snowfall**: snow falls under moonlit clouds on a blue-black night, and frost grows over the window from the corner. Your pointer melts the frost, which freezes over again, and stirs the snow. A click throws up a puff of it.
-- **Autumn**: the sun goes down behind misty hills, and its rays fall through a wood deep in leaves. More tumble from a maple, each in a shade of its own from red to amber, and sometimes one settles on the message box. Gusts stir them up, from the ground too, and so does your pointer, which glows like a lantern. A click shakes more loose. An owl blinks, turns its head after your pointer and puffs up when you click it. The candle in a carved pumpkin flares at a click and throws sparks. Every minute or so, geese cross the sky.
-- **Radioactive**: a rusty pipe leaks glowing green sludge into the black water of a flooded vault, next to a drum that bobs and leaks too. Your pointer lights up glow-in-the-dark paint that is hidden on the wall, the sludge reaches for it, and the dial climbs as it comes near the leak. A click throws sludge at the wall, where it sticks and runs down, or makes rings in the water that rock the drum.
+### Sakura
+
+<img src="pictures/sakura.jpg" width="640" alt="A cherry branch in blossom at the top right of a plum-black night, petals falling">
+
+A cherry branch in blossom hangs over a plum-black night, and pastel pink petals fall across the window. They drift on a light breeze, scatter when you click, and sometimes settle on the message box.
+
+### Moonlight
+
+<img src="pictures/moonlight.jpg" width="640" alt="A big moon behind wet glass on a violet night, with a stroke of lightning beside it">
+
+Rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Now and then lightning strikes beside your words, or only lights the clouds from inside. Your pointer wipes the glass, and a click shakes drops loose.
+
+### Snowfall
+
+<img src="pictures/snowfall.jpg" width="640" alt="Blue-black clouds, snow, and ferns of frost growing over the window from its corner">
+
+Snow falls under moonlit clouds on a blue-black night, and frost grows over the window from the corner. Your pointer melts the frost, which freezes over again, and stirs the snow. A click throws up a puff of it.
+
+### Autumn
+
+<img src="pictures/autumn.jpg" width="640" alt="A low sun behind a wood full of red and orange leaves, with an owl on a limb and a lit pumpkin">
+
+The sun goes down behind misty hills, and its rays fall through a wood deep in leaves. More tumble from a maple, each in a shade of its own from red to amber, and sometimes one settles on the message box. Gusts stir them up, from the ground too, and so does your pointer, which glows like a lantern. A click shakes more loose. An owl blinks, turns its head after your pointer and puffs up when you click it. The candle in a carved pumpkin flares at a click and throws sparks. Every minute or so, geese cross the sky.
+
+### Radioactive
+
+<img src="pictures/radioactive.jpg" width="640" alt="A green concrete vault with a glowing leak, a drum in the water and a radiation sign on the wall">
+
+A rusty pipe leaks glowing green sludge into the black water of a flooded vault, next to a drum that bobs and leaks too. Your pointer lights up glow-in-the-dark paint that is hidden on the wall, the sludge reaches for it, and the dial climbs as it comes near the leak. A click throws sludge at the wall, where it sticks and runs down, or makes rings in the water that rock the drum.
+
+### Inferno
+
+<img src="pictures/inferno.jpg" width="640" alt="A lava fall and a cracked, glowing lake inside a volcano, a dragon among the rocks at the left">
+
+The inside of a volcano at night. Lava pours over ledges into a cracked lake, flames lick at the shore, and now and then the mountain rumbles or bats cross in front of the fall. Your pointer bends the fire, parts the falling lava and leaves glowing cracks that cool behind it. A click throws sparks and a puff of fire, and splashes on the lake. Look closely at the rocks on the left: something sleeps there, and it doesn't like to be poked.
+
+### Sunflower
+
+<img src="pictures/sunflower.jpg" width="640" alt="Large sunflowers on both sides of a dark field of them, under a thin moon and a golden horizon">
+
+A field of sunflowers on a warm night. Fireflies drift, a windmill turns, now and then a gust carries petals off, and a hot-air balloon or a shooting star crosses the sky. Your pointer is the flowers' sun: they turn to it, its light glows through their petals, and fireflies gather around it when it rests. Click a flower and it shakes, puffs out golden pollen and drops a petal or two. Click beside the flowers and the fireflies swing out in a ring. Click the sleeping bumblebee and it flies around your pointer, then settles on another flower.
 
 ## Switch between them
 
@@ -83,17 +119,20 @@ claude plugin marketplace remove claude-sakura
 - `hooks/snow.ts` is Snowfall's live scene, and `hooks/snow-still.ts` is its still picture. The live scene takes the frost from that picture by its color, so if you change the colors there, change `drawn` in `snow.ts` to match.
 - `hooks/leaves.ts` is Autumn's live scene, and `hooks/leaves-still.ts` is its still picture. In the live scene, `shade` turns a leaf's own number into its color, and the line that sets `next` says how many seconds until the next gust. Before you change a color: orange that is only darkened turns brown, so the dark parts lean to red instead. `glow` does that for the sky, `calm` for all that lies behind words, and the surfaces in `looks.ts` have at most half as much green as red.
 - `hooks/ooze.ts` is Radioactive's live scene, and `hooks/ooze-still.ts` is its still picture. In the live scene, `DRIP` says where sludge hangs and how far it stretches, `RIPEN` how many seconds pass from one drop to the next, and `surge` makes the leak worse for some seconds now and then.
+- `hooks/lava.ts` is Inferno's live scene, and `hooks/lava-still.ts` is its still picture. In the live scene, `LEDGE`, `LANDS` and `ledge` say where the lava falls, `EYE` is where the dragon lies, and `RUMBLES` how many seconds the mountain rumbles. The line that sets `next` there says how many seconds until it does so again, and `flown` when the bats come.
+- `hooks/sunflowers.ts` is Sunflower's live scene, and `hooks/sunflowers-still.ts` is its still picture. In the live scene, `BLOOM` says where each large flower stands and how big it is, the line that sets `next` how many seconds pass until the next gust, and `LAP` how often the balloon comes. Before you change a color: yellow that is only darkened turns olive, so all that is dark here is a cool night instead.
 - `hooks/make-colors.js` works out the full set of colors from a few, and checks that text stays readable.
 - `types/index.d.ts` names what the mod keeps while a session runs, such as which theme is on.
+- `pictures/` holds the pictures on this page.
 - `tests/` checks the themes, the picker and the change from one theme to another. Run it with `claude plugin test .` in this folder.
 
-If you change the shapes in `petals.ts` or `leaves.ts`, keep them few and large. Claude limits how much each group of shapes may draw, and hides the whole group without a message when it goes over.
+If you change the shapes in `petals.ts`, `leaves.ts` or `sunflowers.ts`, keep them few and large. Claude limits how much each group of shapes may draw, and hides the whole group without a message when it goes over.
 
 ## Add a theme
 
 1. Give it a short id in `LookId`, in `types/index.d.ts`.
 2. Write its entry in `hooks/looks.ts`. Name the same colors as the other themes do, or the change between them jumps. Give `nightOver` a very dark color for the sidebar and the message box.
-3. Make its live scene and its still picture. The live scene takes two values. When `awake` goes to 0, everything but the plain background has to be gone within half a second, because the app then holds the picture still while it loads the next scene. While `rises` is 1, the scene starts as its plain background and brings the rest in. `shown` in each of the live scenes here does both.
+3. Make its live scene and its still picture, which may have 120,000 characters at most. The live scene takes two values. When `awake` goes to 0, everything but the plain background has to be gone within half a second, because the app then holds the picture still while it loads the next scene. While `rises` is 1, the scene starts as its plain background and brings the rest in. `shown` in each of the live scenes here does both.
 4. Add a case for it to the `Backdrop` hook in `hooks/register.tsx`, and a line to `SCENES` in `tests/look.test.tsx`.
 
 The picker and `/switch-theme` find it by themselves. The tests check that the app accepts its colors, and every color on the way to and from the other themes.

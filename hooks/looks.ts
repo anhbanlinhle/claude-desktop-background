@@ -213,6 +213,86 @@ const acid = makeColors({
   },
 })
 
+// Inferno: lava that has cooled to black with some red left in it, and the red of a glowing crack for
+// what you act on. What went wrong is rose, so the two don't look alike.
+const blaze = makeColors({
+  label: 'Inferno',
+  only: 'dark',
+  roles: {
+    accent: {
+      seed: '#ff5c46',
+      fillShade: 400,
+      stops: { 100: '#ffd9d1', 250: '#ff6a54', 300: '#ff7c68', 400: '#d23222', 450: '#c93424', 600: '#7d1a11' },
+    },
+    danger: { seed: '#f279b0', fillShade: 300 },
+    success: { seed: '#8fbf74', fillShade: 300 },
+    warning: '#f5b84a',
+    pro: '#c8a4f0',
+  },
+  dark: {
+    gray: {
+      anchors: {
+        'surface-0': '#170606',
+        'surface-1': '#290e0c',
+        'surface-2': '#2f100f',
+        'surface-3': '#3d1b18',
+        'text-primary': '#ffece8',
+        'text-secondary': '#ecc3bb',
+        'text-muted': '#cf958b',
+      },
+    },
+    git: {
+      added: '#9ccb7f',
+      removed: '#ff8f9f',
+      modified: '#f4c763',
+      merged: '#cdb0f6',
+      closed: '#ff8dbb',
+      conflicting: '#ffb072',
+      draft: '#c3a49e',
+    },
+  },
+})
+
+// Sunflower: the cool dark of leaves at night, and the yellow of a petal with the sun behind it for
+// what you act on. The words on that yellow are dark. Its panels have no yellow: dark yellow is olive.
+const gold = makeColors({
+  label: 'Sunflower',
+  only: 'dark',
+  roles: {
+    accent: {
+      seed: '#ffcf33',
+      fillShade: 250,
+      stops: { 100: '#fff1bf', 250: '#f7c325', 300: '#ffd54d', 450: '#a87d0a', 600: '#624805' },
+    },
+    danger: { seed: '#ee6650', fillShade: 300 },
+    success: { seed: '#8cc070', fillShade: 300 },
+    warning: '#f39c4a',
+    pro: '#b9a6ee',
+  },
+  dark: {
+    gray: {
+      anchors: {
+        'surface-0': '#091013',
+        'surface-1': '#0f191c',
+        'surface-2': '#142125',
+        'surface-3': '#1b2b30',
+        'text-primary': '#fcf7e4',
+        'text-secondary': '#dad4b8',
+        'text-muted': '#aeab93',
+      },
+    },
+    git: {
+      added: '#9dcb7e',
+      removed: '#ff8c7e',
+      modified: '#f6cf5c',
+      merged: '#c2b0f6',
+      closed: '#f58fa8',
+      conflicting: '#f5a663',
+      draft: '#bbb59b',
+    },
+  },
+})
+
 /**
  * What a theme's scene goes by, and the color of the sidebar and the message box, which are dark
  * glass over it. No veil over the scene itself: the shaders dim what is behind words instead.
@@ -334,6 +414,52 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
       },
     },
     problems: acid.problems,
+  },
+  inferno: {
+    name: 'Inferno',
+    about: 'Lava and flames',
+    theme: {
+      overrideColorScheme: 'dark',
+      backdrop: nightOver('#1a0605'),
+      colors: {
+        ...blaze.theme,
+        inputs: { dark: { ...blaze.theme.inputs.dark, 'bg-user-message': '#6e1610', 'text-user-message': '#fff0ed' } },
+      },
+    },
+    // Your own messages: round, with the top left corner drawn to a point like the tip of a flame.
+    style: {
+      UserMessage: {
+        color: 'text-user-message',
+        backgroundColor: 'bg-user-message',
+        radius: [4, 18, 18, 18],
+        borderColor: 'border-accent',
+        borderWidth: 1,
+      },
+    },
+    problems: blaze.problems,
+  },
+  sunflower: {
+    name: 'Sunflower',
+    about: 'They turn to you',
+    theme: {
+      overrideColorScheme: 'dark',
+      backdrop: nightOver('#0a1114'),
+      colors: {
+        ...gold.theme,
+        inputs: { dark: { ...gold.theme.inputs.dark, 'bg-user-message': '#1f3538', 'text-user-message': '#fff9e6' } },
+      },
+    },
+    // Your own messages: round all over, like the face of the flower.
+    style: {
+      UserMessage: {
+        color: 'text-user-message',
+        backgroundColor: 'bg-user-message',
+        radius: [18, 18, 18, 18],
+        borderColor: 'border-accent',
+        borderWidth: 1,
+      },
+    },
+    problems: gold.problems,
   },
 }
 

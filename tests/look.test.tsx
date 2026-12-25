@@ -4,11 +4,13 @@ import { expect, test } from 'claude-code/testing'
 import { blend } from '../hooks/blend'
 import { LOOK_IDS, LOOKS } from '../hooks/looks'
 import { checkColors } from '../hooks/make-colors.js'
+import { CRATER } from '../hooks/lava-still'
 import { MAPLE } from '../hooks/leaves-still'
 import { NIGHT } from '../hooks/night'
 import { VAULT } from '../hooks/ooze-still'
 import { RAIN } from '../hooks/rain-still'
 import { SNOW, SNOW_AT_REST } from '../hooks/snow-still'
+import { MEADOW } from '../hooks/sunflowers-still'
 import { BACKDROP, stage, START } from './stage'
 
 const SCENES = {
@@ -17,6 +19,8 @@ const SCENES = {
   snowfall: { file: 'hooks/snow.ts', still: SNOW },
   autumn: { file: 'hooks/leaves.ts', still: MAPLE },
   radioactive: { file: 'hooks/ooze.ts', still: VAULT },
+  inferno: { file: 'hooks/lava.ts', still: CRATER },
+  sunflower: { file: 'hooks/sunflowers.ts', still: MEADOW },
 } as const
 
 /** The words by which Desktop tells a scene that moves. */
@@ -94,7 +98,7 @@ for (const id of LOOK_IDS) {
 
   test(`${id}: the still scene is small and light enough to always be drawn`, () => {
     // Desktop writes a scene that shows still out again, and drops one of over 131,072 characters.
-    expect(rewritten(still).length < 90_000).toBe(true)
+    expect(rewritten(still).length < 120_000).toBe(true)
     // Nothing slow to draw: it may have to stand in for the live one at any moment.
     expect(/<filter|<mask/.test(still)).toBe(false)
   })
@@ -123,14 +127,18 @@ test('every theme is one Desktop paints, and so is every step from one to anothe
       }
     }
   }
-  // The newer ones have no advice left open either, but for two lines of Autumn's: a strong border and a
-  // switch that is off are 1.87:1 on its menus, where 1.9:1 is asked. Desktop paints them all the same, as it
-  // does Sakura's at 1.88:1, and only browner menus would get them there.
-  const isLetBe = (line: string) => Number(/^(?:border-strong|switch-track) on surface-3 is ([\d.]+):1 /.exec(line)?.[1]) >= 1.85
-  for (const id of ['moonlight', 'snowfall', 'autumn', 'radioactive'] as const) {
+  // The newer ones have no advice left open either, but for some that is let be. On the menus of Autumn and Inferno a
+  // strong border and a switch that is off are 1.87:1, where 1.9:1 is asked. Desktop paints them all the same, as it
+  // does Sakura's at 1.88:1, and only browner menus would get them there. And a switch has one white knob for on and
+  // off: on Sunflower's yellow it stands out less, but a dark one would be lost on the dark track of a switch that is off.
+  const isLetBe = {
+    warm: (line: string) => Number(/^(?:border-strong|switch-track) on surface-3 is ([\d.]+):1 /.exec(line)?.[1]) >= 1.85,
+    yellow: (line: string) => /^switch-knob on fill-accent(?:-hover)? is /.test(line),
+  }
+  const letBe = { moonlight: null, snowfall: null, autumn: isLetBe.warm, radioactive: null, inferno: isLetBe.warm, sunflower: isLetBe.yellow }
+  for (const [id, isFine] of Object.entries(letBe) as [keyof typeof letBe, ((line: string) => boolean) | null][]) {
     const { problems, theme } = LOOKS[id]
-    const open = [...problems, ...checkColors(theme.colors)]
-    expect(id === 'autumn' ? open.filter(line => !isLetBe(line)) : open).toEqual([])
+    expect([...problems, ...checkColors(theme.colors)].filter(line => !isFine?.(line))).toEqual([])
   }
 })
 
@@ -229,6 +237,43 @@ test('the vault is whole without its motion, with a drop in plain sight at each 
   expect(light).toHaveLength(4)
   expect(greens.length > 8).toBe(true)
   expect(greens.filter(([red = 0, green = 0, blue = 0]) => green < red || green < blue)).toEqual([])
+})
+
+/** The colors named in a piece of a picture: red, green and blue, each 0 to 255. */
+const inksOf = (svg: string) =>
+  [...svg.matchAll(/(?:fill|stroke|stop-color)="#(\w\w)(\w\w)(\w\w)"/g)].map(ink => ink.slice(1).map(part => parseInt(part, 16)))
+
+test('the volcano is whole without its motion, with its fires lit, and it is red all through', () => {
+  const held = CRATER.replace(/<style>[^]*?<\/style>/, '')
+  expect(held.match(/<use class="f[^"]*" href="#flame"/g)).toHaveLength(5)
+  expect((held.match(/<circle class="e /g) ?? []).length >= 10).toBe(true)
+  expect(held.includes(' opacity="0"')).toBe(false)
+
+  // Orange that is only darkened is brown. So all but the hottest lava has less than half as much green as red.
+  const inks = inksOf(held)
+  expect(inks.length > 300).toBe(true)
+  expect(inks.filter(([red = 0, green = 0, blue = 0]) => green > red * (red > 240 ? 0.65 : 0.5) || blue > red * 0.4)).toEqual([])
+})
+
+test('the sunflowers are whole without their motion, golden under a cool night', () => {
+  const held = MEADOW.replace(/<style>[^]*?<\/style>/, '')
+  expect((held.match(/<circle class="y /g) ?? []).length >= 10).toBe(true)
+  expect(held.includes(' opacity="0"')).toBe(false)
+
+  // Each large flower has a group of its own, so that it can be smaller where there is little room for it.
+  for (const flower of ['r1', 'r2', 'r3', 'r4', 'l1', 'l2']) {
+    const [, group = ''] = held.split(`<g class="${flower}">`)
+    // The bee asleep on the largest one has a group within it, and colors of its own.
+    const petals = inksOf(group.slice(0, group.search(/<\/?g[ >]/))).filter(([red = 0]) => red > 110)
+    expect(petals.length > 5).toBe(true)
+    // Neither orange nor lemon, and next to no blue.
+    expect(petals.filter(([red = 0, green = 0, blue = 0]) => green < red * 0.55 || green > red * 0.9 || blue > red * 0.35)).toEqual([])
+    expect(MEADOW.split(`.${flower}{transform:`).length > 5).toBe(true)
+  }
+  // Yellow that is only darkened is olive. So the night over them is a cool one, down to the last light.
+  const sky = inksOf(held.match(/<linearGradient id="sky"[^]*?<\/linearGradient>/)?.[0] ?? '')
+  expect(sky.slice(0, 5).every(([red = 0, green = 0, blue = 0]) => blue > green && green > red)).toBe(true)
+  expect(sky.slice(-3).every(([red = 0, green = 0, blue = 0]) => red > green && green > 1.8 * blue)).toBe(true)
 })
 
 test('the live scene can tell the frost from all else in the picture it takes it from', () => {

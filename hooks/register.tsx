@@ -6,11 +6,13 @@ import { PRESS } from './button'
 import { changeTo, lookOn, sceneOn, wear } from './change'
 import { isLookId, LOOK_IDS, LOOKS } from './looks'
 import { CLOSE, fit, narrowest } from './menu'
+import { CRATER } from './lava-still'
 import { MAPLE } from './leaves-still'
 import { NIGHT } from './night'
 import { VAULT } from './ooze-still'
 import { RAIN } from './rain-still'
 import { SNOW, SNOW_AT_REST } from './snow-still'
+import { MEADOW } from './sunflowers-still'
 
 /**
  * A still picture with its motion taken out, for the desktop app. That app hides the still one once
@@ -24,6 +26,8 @@ const NIGHT_AT_REST = atRest(NIGHT)
 const RAIN_AT_REST = atRest(RAIN)
 const MAPLE_AT_REST = atRest(MAPLE)
 const VAULT_AT_REST = atRest(VAULT)
+const CRATER_AT_REST = atRest(CRATER)
+const MEADOW_AT_REST = atRest(MEADOW)
 
 const NAMES = LOOK_IDS.map(id => LOOKS[id].name).join(', ')
 
@@ -274,6 +278,26 @@ export const register: Register = on => {
             <Svg
               source={isDesktop ? VAULT_AT_REST : VAULT}
               alt="Glowing green sludge dripping from a rusty pipe into the black water of a concrete vault"
+              isInteractive
+            />
+          </Shader>
+        )
+      case 'inferno':
+        return (
+          <Shader module="./lava.ts" values={values}>
+            <Svg
+              source={isDesktop ? CRATER_AT_REST : CRATER}
+              alt="Lava falling over black rock into a cracked, glowing lake inside a volcano, a dragon asleep among the rocks"
+              isInteractive
+            />
+          </Shader>
+        )
+      case 'sunflower':
+        return (
+          <Shader module="./sunflowers.ts" values={values}>
+            <Svg
+              source={isDesktop ? MEADOW_AT_REST : MEADOW}
+              alt="A dark field of sunflowers under a thin moon, a bumblebee asleep on one, fireflies between them and a windmill on the golden horizon"
               isInteractive
             />
           </Shader>

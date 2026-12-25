@@ -46,10 +46,13 @@ test('the button opens a menu of every theme, with the one that is on marked', a
   await pressButton($)
   expect((await picker($)).rows).toEqual(NAMES)
 
-  const beside = await $.ui.mount(BESIDE)
-  const texts = (await beside.findAll({ type: 'Text', in: 'themes' })).map(text => text.text)
-  expect(texts).toEqual(LOOK_IDS.flatMap(id => [LOOKS[id].name, LOOKS[id].about, id === 'sakura' ? '✓' : ' ']))
-  await beside.unmount()
+  // Beside the words of a wide window there is room to say a little about each, else only for the names.
+  for (const [maxColumns, isWide] of [[45, true], [29, false]] as const) {
+    const beside = await $.ui.mount({ ...BESIDE, props: { ...BESIDE.props, maxColumns } })
+    const texts = (await beside.findAll({ type: 'Text', in: 'themes' })).map(text => text.text)
+    expect(texts).toEqual(LOOK_IDS.flatMap(id => [LOOKS[id].name, ...(isWide ? [LOOKS[id].about] : []), id === 'sakura' ? '✓' : ' ']))
+    await beside.unmount()
+  }
 })
 
 test('the row under the pointer lights up, and with none there the theme that is on', async ($, on) => {
@@ -123,7 +126,7 @@ test('a menu too wide for the room beside the message box opens above it', async
   stage(on)
   await $.session.start(START)
   await pressButton($)
-  for (const [maxColumns, isAbove] of [[60, false], [29, true]] as const) {
+  for (const [maxColumns, isAbove] of [[75, false], [29, true]] as const) {
     const ui = await $.ui.mount({ ...BESIDE, props: { ...BESIDE.props, maxColumns, floatRows: 5 } })
     const floats = (await ui.findAll({ type: 'Box' })).filter(box => box.props.position === 'absolute')
     expect(floats.map(box => box.props.anchor === 'above')).toEqual([isAbove])

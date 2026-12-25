@@ -15,6 +15,7 @@ import {
   floor,
   fract,
   length,
+  log,
   max,
   min,
   mix,
@@ -32,11 +33,23 @@ import {
   step,
   table,
   time,
+  values,
   vec2,
   vec3,
   vec4,
 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+
+// `awake` drops to 0 when another theme is picked. `rises` is 1 in a scene that takes over from
+// another one. The app holds the old scene still for a good second while it loads the new one, so
+// all but the plain night melts away first: a still sky doesn't look stuck.
+const { awake, rises } = values({ awake: [0, 1], rises: [0, 1] })
+/** How much there is besides the plain night, 0 to 1. */
+const shown = () => {
+  // The app lets a value run out as exp(-t / 0.3), so this is t.
+  const since = -0.3 * log(max(awake, 0.001))
+  return smoothstep(0.5, 0, since) * mix(1, smoothstep(0, 1.6, time), rises)
+}
 
 // ── The drops ───────────────────────────────────────────────────────────────
 // Where each drop sits at first: across and up, as a share of the window, and its radius.
@@ -499,9 +512,9 @@ const moon = buffer({ size: [768, 768], once: true, float: 16 }, p => {
   return vec4(light, sea, smoothstep(1 + 0.0145, 1 - 0.0145, far), 1)
 })
 
-const DISC = vec3(0.2365, 0.3145, 0.4764)
-const SEA_BLUE = vec3(0.86, 0.95, 1.1)
-const HALO = vec3(0.02, 0.046, 0.1)
+const DISC = vec3(0.72, 0.64, 0.93)
+const SEAS = vec3(0.92, 0.88, 1.08)
+const HALO = vec3(0.074, 0.047, 0.158)
 /** Where the moon hangs, in points. */
 const moonAt = () => vec2(size.x - 104 * scale(), size.y - 132 * scale())
 /** How much of its light the moon keeps: less when the words reach across it, so it dims as a whole. */
@@ -514,7 +527,7 @@ const hush = () => {
 const moonlight = (gap: vec2) => {
   const face = moon.sample(vec2(gap / FACE / 2 + 0.5))
   const inside = step(abs(gap.x), 1.05) * step(abs(gap.y), 1.05)
-  return vec4(vec3(DISC * face.x * mix(vec3(1), SEA_BLUE, face.y)), face.z * inside)
+  return vec4(vec3(DISC * face.x * mix(vec3(1), SEAS, face.y)), face.z * inside * shown())
 }
 
 // The sky with its moon, out of focus behind the glass. Soft all over, so it is drawn small.
@@ -526,10 +539,11 @@ const sky = buffer({ scale: 0.4, float: 16 }, p => {
   const wind = time * 0.0016
   const thick = cloud.sample(vec2(gap.x / 1500 + wind, gap.y / 620)).x * 0.62 + cloud.sample(vec2(gap.x / 620 + wind * 2.1, gap.y / 240 + 0.37)).x * 0.38
   const veil = smoothstep(0.42, 0.72, thick)
-  let color = vec3(mix(vec3(mix(vec3(0.0015, 0.0034, 0.008), vec3(0.0026, 0.0061, 0.0147), smoothstep(0, 0.55, up))), vec3(0.005, 0.0112, 0.027), smoothstep(0.42, 1, up)))
+  let color = vec3(mix(vec3(mix(vec3(0.003, 0.0019, 0.0096), vec3(0.0055, 0.0035, 0.0178), smoothstep(0, 0.55, up))), vec3(0.0129, 0.0081, 0.04), smoothstep(0.42, 1, up)))
   // Thin cloud takes light near the moon and hides it where it is thick.
   const rim = max(far - 172, 0)
-  const glow = 0.55 * exp(-rim / 13) + 0.5 * exp(-rim / 50) + 0.45 * exp((-rim * rim) / 90000)
+  // Close to its edge the glow comes and goes with the moon: without one it would show its outline.
+  const glow = shown() * (0.8 * exp(-rim / 14) + 0.7 * exp(-rim / 52)) + 0.5 * exp((-rim * rim) / 90000)
   color = vec3(color * (1 + 0.35 * veil) + HALO * glow * (0.42 + 0.8 * veil))
   // A bank of cloud lies along the top of the window, where the title bar has its words.
   const roof = smoothstep(size.y - 138, size.y - 34, p.point.y)
@@ -633,7 +647,7 @@ const falling = (at: vec2, wide: number, long: number, speed: number, seed: numb
   return step(0.55, pick) * exp(-across * across * 42) * smoothstep(0, 0.2, down) * smoothstep(1, 0.35, down)
 }
 
-const LIT = vec3(0.3, 0.42, 0.6)
+const LIT = vec3(0.45, 0.37, 0.68)
 
 const back = picture(p => {
   const behind = words(p.point, 70)
@@ -642,19 +656,20 @@ const back = picture(p => {
   const face = moonlight(vec2((p.point - moonAt()) / (172 * scale())))
   const moonly = face.a * night.a
   // Behind words the moon keeps a third of its light. The night glows in front of its dark side.
-  const here = vec3(night.rgb * (1 - 0.35 * moonly) + face.rgb * moonly * mix(vec3(hush()), vec3(0.32, 0.39, 0.5), behind))
-  let color = here
+  const lit = vec3(night.rgb * (1 - 0.35 * moonly) + face.rgb * moonly * mix(vec3(hush()), vec3(0.15, 0.14, 0.2), behind))
+  let color = lit
   // Rain takes its light from the sky behind it.
-  const rain = falling(p.point, 17, 96, 8.6, 1.3) + 0.55 * falling(p.point, 9, 64, 9.8, 7.7)
-  color = vec3(color + (night.rgb * 0.3 + face.rgb * moonly * 0.07 + vec3(0.0005, 0.001, 0.002)) * rain * (1 - 0.7 * behind))
+  const here = shown()
+  const rain = here * (falling(p.point, 17, 96, 8.6, 1.3) + 0.55 * falling(p.point, 9, 64, 9.8, 7.7))
+  color = vec3(color + (night.rgb * 0.3 + face.rgb * moonly * 0.07 + vec3(0.0011, 0.0008, 0.0022)) * rain * (1 - 0.7 * behind))
 
   // A wet path bends the light a little along its edges.
   const level = wet.sample(p.uv)
   const aside = 1.3 / size.x
   const slope = wet.sample(vec2(p.uv.x + aside, p.uv.y)).y - wet.sample(vec2(p.uv.x - aside, p.uv.y)).y
-  const film = level.y * (1 - 0.55 * behind)
-  const rim = (max(-slope, 0) * 1.1 + max(slope, 0) * 0.45) * (1 - 0.55 * behind)
-  color = vec3(color * (1 + 0.16 * film) + (here * 0.5 + LIT * 0.016) * rim)
+  const film = level.y * (1 - 0.55 * behind) * here
+  const rim = (max(-slope, 0) * 1.1 + max(slope, 0) * 0.45) * (1 - 0.55 * behind) * here
+  color = vec3(color * (1 + 0.16 * film) + (lit * 0.5 + LIT * 0.016) * rim)
 
   // The fine droplets: each a small lens. The glass is wetter in some places than in others, and
   // nearly dry behind the words.
@@ -663,15 +678,15 @@ const back = picture(p => {
   const trail = smoothstep(0.06, 0.3, level.y) * smoothstep(0.95, 0.5, level.y)
   const patch = mix(0.42, 1.12, smoothstep(0.36, 0.6, cloud.sample(vec2(p.point / 830 + 0.13)).x))
   const damp = max(level.x * patch, trail * 0.7) * (1 - 0.74 * words(p.point, 190))
-  const shown = smoothstep(bead.w, bead.w + 0.13, damp)
-  const inside = smoothstep(0.02, 0.3, bead.z) * shown * (1 - 0.35 * behind)
+  const showing = smoothstep(bead.w, bead.w + 0.13, damp)
+  const inside = smoothstep(0.02, 0.3, bead.z) * showing * (1 - 0.35 * behind) * here
   const seen = vec3(outside.sample(vec2(p.uv - lean * vec2(0.12, 0.2))).rgb)
   const low = smoothstep(0.25, 0.95, dot(lean, vec2(-0.42, -0.9)))
-  const drop = vec3(seen * mix(1.5, 0.5, smoothstep(-0.5, 0.8, lean.y)) + (LIT * 0.07 + here * 0.6) * low)
+  const drop = vec3(seen * mix(1.5, 0.5, smoothstep(-0.5, 0.8, lean.y)) + (LIT * 0.07 + lit * 0.6) * low)
   color = vec3(mix(color, drop, inside * 0.9))
 
   const gap = vec2(p.point - lantern.xy)
-  color = vec3(color + vec3(0.0016, 0.0032, 0.0062) * exp(-dot(gap, gap) / 30000) * lantern.z)
+  color = vec3(color + vec3(0.0038, 0.0025, 0.0068) * exp(-dot(gap, gap) / 30000) * lantern.z * here)
   // A little grain, so the dark has no bands.
   const grain = (fract(sin(dot(p.pixel, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 160
   return vec4(vec3(sqrt(calm(color, behind)) + grain), 1)
@@ -730,12 +745,12 @@ const drops = shapes(
     color = vec3(color + LIT * crescent * 0.62 * near)
     // The moon itself, small and sharp on the side that faces it.
     const spot = vec2(p - dir * 0.52)
-    color = vec3(color + vec3(0.62, 0.76, 0.95) * exp(-dot(spot, spot) / 0.014) * near)
+    color = vec3(color + vec3(0.86, 0.78, 1) * exp(-dot(spot, spot) / 0.014) * near)
 
     const under = vec2(s.a.x * 0.95, s.a.y + 0.2)
     const shade = 0.42 * smoothstep(1.32, 0.72, length(under)) * (1 - cover)
     const behind = s.b.z
-    const show = 1 - 0.45 * behind
+    const show = (1 - 0.45 * behind) * shown()
     return vec4(vec3(sqrt(calm(color, behind)) * cover * show), (cover + shade) * show)
   },
 )

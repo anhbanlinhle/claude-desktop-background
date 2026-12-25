@@ -2,9 +2,11 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { LookId } from '../types'
+import { changeTo, lookOn, sceneOn, wear } from './change'
 import { isLookId, LOOK_IDS, LOOKS } from './looks'
 import { NIGHT } from './night'
 import { RAIN } from './rain-still'
+import { SNOW, SNOW_AT_REST } from './snow-still'
 
 /**
  * A still picture with its motion taken out, for the desktop app. That app hides the still one once
@@ -17,14 +19,13 @@ const atRest = (svg: string): string =>
 const NIGHT_AT_REST = atRest(NIGHT)
 const RAIN_AT_REST = atRest(RAIN)
 
-/** The theme that is on in this session. The menu draws from it, so it follows by itself. */
-const worn = atom({ plugin: 'sakura', key: 'look' } as const, 'sakura')
+const NAMES = LOOK_IDS.map(id => LOOKS[id].name).join(', ')
+
+/** Whether the list of themes is open above the message box. */
+const isListed = atom({ plugin: 'sakura', key: 'isListed' } as const, false)
 
 /** How often a session looks whether a theme was picked in another one. */
 const FOLLOW_MS = 3000
-
-/** With fewer cells across than this, both names do not fit beside the model's. */
-const NARROW = 74
 
 /** The last pick this session has heard of, its own or another session's. */
 let heard: LookId | undefined
@@ -40,24 +41,9 @@ async function lastPick($: EngineInterface): Promise<LookId | undefined> {
   }
 }
 
-/** Puts a theme on in this session; answers whether an app here draws it. */
-async function wear($: EngineInterface, id: LookId): Promise<boolean> {
-  const { theme, style } = LOOKS[id]
-  let result
-  try {
-    result = await $.theme.set({ ...theme, style })
-  } catch (error) {
-    // An older build takes no `style`: keep the colors and the scene.
-    $.ui.log(String(error))
-    result = await $.theme.set(theme)
-  }
-  await update($, worn, () => id)
-  return result.isDrawn
-}
-
-/** A person's pick: on here at once, then kept for every session. */
+/** A person's pick: on here at once, then kept for every session. Answers whether an app here draws it. */
 async function pick($: EngineInterface, id: LookId): Promise<boolean> {
-  const isDrawn = await wear($, id)
+  const isDrawn = await changeTo($, id)
   try {
     await $.store.set('look', id)
     heard = id
@@ -68,15 +54,26 @@ async function pick($: EngineInterface, id: LookId): Promise<boolean> {
   return isDrawn
 }
 
-/** Wears what another session picked. Nothing announces a pick, so this looks for one. */
+/** Goes over to what another session picked. Nothing announces a pick, so this looks for one. */
 async function follow($: EngineInterface): Promise<void> {
   // Held against what was known before the read: a pick made here meanwhile is newer.
   const before = heard
   const id = await lastPick($)
   if (id !== undefined && id !== before) {
     heard = id
-    await wear($, id)
+    await changeTo($, id)
   }
+}
+
+async function closeList($: EngineInterface): Promise<void> {
+  if (await read($, isListed)) {
+    await update($, isListed, () => false)
+  }
+}
+
+/** The same from a hook that draws, which may not change anything itself. */
+function closeListSoon($: EngineInterface): void {
+  $.clock.after(0, () => closeList($))
 }
 
 export const register: Register = on => {
@@ -94,11 +91,12 @@ export const register: Register = on => {
     try {
       await $.command.register({
         name: 'switch-theme',
-        description: 'Switch between the Sakura and Moonlight themes',
+        description: `Switch the theme: ${NAMES}`,
+        argumentHint: '[name]',
         immediate: true,
       })
     } catch (error) {
-      // Another command has the name: the menu still works.
+      // Another command has the name: the picker still works.
       $.ui.log(String(error))
     }
 
@@ -106,10 +104,14 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // Without a name it goes to the next theme, and from the last one back to the first.
   on('command.run', { command: 'switch-theme' }, async ($, e) => {
     const asked = e.args.trim().toLowerCase()
-    const other = (await read($, worn)) === 'sakura' ? 'moonlight' : 'sakura'
-    const id = isLookId(asked) ? asked : other
+    const following = LOOK_IDS[(LOOK_IDS.indexOf(await lookOn($)) + 1) % LOOK_IDS.length]
+    const id = asked === '' ? following : LOOK_IDS.find(known => known === asked || LOOKS[known].name.toLowerCase() === asked)
+    if (id === undefined) {
+      return { text: `There is no theme called ${e.args.trim()}. Pick one of these: ${NAMES}.`, isTextDisplayOnly: true }
+    }
     const isDrawn = await pick($, id)
     const { name } = LOOKS[id]
     return {
@@ -118,77 +120,132 @@ export const register: Register = on => {
     }
   })
 
-  // The menu: the two names, in the row at the foot of the message box. That row cuts off what does
-  // not fit, so a narrow window gets a single button, which goes to the other theme.
-  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
-    if (e.surface !== 'desktop') {
-      return next(e)
-    }
+  // ── The picker, made like the model's ──
+  // A button that says which theme is on, beside the model's own.
+  on('ui.render', { component: 'SessionMode', surface: 'desktop' }, async ($, e, next) => {
     const { Box, Button, Text } = $.ui.resolve(e)
-    const current = await read($, worn)
-    if ((e.viewport?.columns ?? NARROW) < NARROW) {
-      const other = current === 'sakura' ? 'moonlight' : 'sakura'
-      const label = `${LOOKS[current].name} theme, on. Switch to ${LOOKS[other].name}`
-      return (
-        <Box>
-          {await next(e)}
-          <Button key="other" label={label} onPress={() => pick($, other)}>
-            ⇄ {LOOKS[current].name}
-          </Button>
-        </Box>
-      )
-    }
+    const { name } = LOOKS[await lookOn($)]
     return (
       <Box>
         {await next(e)}
-        {LOOK_IDS.map(id => {
-          const { name } = LOOKS[id]
-          return id === current ? (
-            <Button key={id} label={`${name} theme, on`} onPress={() => pick($, id)}>
-              <Text color="text-primary">✓ {name}</Text>
-            </Button>
-          ) : (
-            <Button key={id} label={`${name} theme`} onPress={() => pick($, id)}>
-              {name}
-            </Button>
-          )
-        })}
+        <Button key="theme" label={`Theme: ${name}`} onPress={() => update($, isListed, isOpen => !isOpen)}>
+          <Text color="text">{name}</Text>
+        </Button>
       </Box>
     )
   })
 
-  on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
-    if (e.surface !== 'desktop' && e.surface !== 'mobile') {
+  // Its list. The app lets a mod draw no small menu that floats, so it opens above the message box.
+  let hadKeyboard = false
+  on('ui.render', { component: 'AbovePrompt', surface: 'desktop' }, async ($, e, next) => {
+    const hasKeyboard = e.props.isFocused === true
+    if (hadKeyboard && !hasKeyboard) {
+      closeListSoon($)
+    }
+    hadKeyboard = hasKeyboard
+    if (e.props.hasSurvey || !(await read($, isListed))) {
       return next(e)
     }
-    if (e.props.plugin !== 'sakura') {
+
+    const { Box, Button, Text } = $.ui.resolve(e)
+    const current = await lookOn($)
+    return (
+      <Box>
+        {/* Reaches over the see-through card the app puts here, so no petal shows behind a name. */}
+        <Box
+          flexGrow={1}
+          flexDirection="column"
+          marginX={-1.43}
+          marginY={-1.4}
+          padding="xs"
+          backgroundColor="composerSidebarBackground"
+          borderStyle="round"
+        >
+          {LOOK_IDS.map(id => {
+            const { name, about } = LOOKS[id]
+            const isOn = id === current
+            return (
+              <Button
+                key={id}
+                plain
+                autoFocus={isOn ? true : undefined}
+                label={isOn ? `${name}, on` : name}
+                onPress={() => Promise.all([closeList($), pick($, id)])}
+              >
+                <Box justifyContent="space-between" alignItems="center" paddingX={1.2} paddingY={0.45}>
+                  <Box flexDirection="column">
+                    <Text>{name}</Text>
+                    <Text size="footnote" color="subtle">
+                      {about}
+                    </Text>
+                  </Box>
+                  <Text size="title" color="suggestion">
+                    {isOn ? '✓' : ''}
+                  </Text>
+                </Box>
+              </Button>
+            )
+          })}
+        </Box>
+        {/* The app takes away the margins of a box that is alone here. */}
+        <Box />
+      </Box>
+    )
+  })
+
+  // It closes on a pick, and as a menu does when you turn to something else: click beside it, or type.
+  on('ui.pointer', async ($, e, next) => {
+    await closeList($)
+    return next(e)
+  })
+  let hadDraft: boolean | undefined
+  on('ui.render', { component: 'PromptHint', surface: 'desktop' }, ($, e, next) => {
+    if (hadDraft !== undefined && hadDraft !== e.props.isDraft) {
+      closeListSoon($)
+    }
+    hadDraft = e.props.isDraft
+    return next(e)
+  })
+
+  on('ui.render', { component: 'Backdrop' }, async ($, e, next) => {
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.plugin !== 'sakura') {
       return next(e)
     }
     const { Shader, Svg } = $.ui.resolve(e)
     const isDesktop = e.surface === 'desktop'
+    const { look, values } = await sceneOn($)
     // The app finds a scene by the path written here, so each one is spelled out.
-    if (e.props.scene === 'petals') {
-      return (
-        <Shader module="./petals.ts">
-          <Svg
-            source={isDesktop ? NIGHT_AT_REST : NIGHT}
-            alt="A cherry bough in blossom at night, its petals falling"
-            isInteractive
-          />
-        </Shader>
-      )
+    switch (look) {
+      case 'sakura':
+        return (
+          <Shader module="./petals.ts" values={values}>
+            <Svg
+              source={isDesktop ? NIGHT_AT_REST : NIGHT}
+              alt="A cherry bough in blossom at night, its petals falling"
+              isInteractive
+            />
+          </Shader>
+        )
+      case 'moonlight':
+        return (
+          <Shader module="./rain.ts" values={values}>
+            <Svg
+              source={isDesktop ? RAIN_AT_REST : RAIN}
+              alt="A big moon on a rainy night, seen through wet glass"
+              isInteractive
+            />
+          </Shader>
+        )
+      case 'snowfall':
+        return (
+          <Shader module="./snow.ts" values={values}>
+            <Svg
+              source={isDesktop ? SNOW_AT_REST : SNOW}
+              alt="Snow falling at night under moonlit clouds, frost growing over the window"
+              isInteractive
+            />
+          </Shader>
+        )
     }
-    if (e.props.scene === 'rain') {
-      return (
-        <Shader module="./rain.ts">
-          <Svg
-            source={isDesktop ? RAIN_AT_REST : RAIN}
-            alt="A big moon on a rainy night, seen through wet glass"
-            isInteractive
-          />
-        </Shader>
-      )
-    }
-    return next(e)
   })
 }

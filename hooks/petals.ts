@@ -17,6 +17,7 @@ import {
   fract,
   fwidth,
   length,
+  log,
   max,
   min,
   mix,
@@ -35,11 +36,23 @@ import {
   step,
   table,
   time,
+  values,
   vec2,
   vec3,
   vec4,
 } from 'claude-code/shader'
 import type { Buffer } from 'claude-code/shader'
+
+// `awake` drops to 0 when another theme is picked. `rises` is 1 in a scene that takes over from
+// another one. The app holds the old scene still for a good second while it loads the new one, so
+// all but the plain night melts away first: a still sky doesn't look stuck.
+const { awake, rises } = values({ awake: [0, 1], rises: [0, 1] })
+/** How much there is besides the plain night, 0 to 1. */
+const shown = () => {
+  // The app lets a value run out as exp(-t / 0.3), so this is t.
+  const since = -0.3 * log(max(awake, 0.001))
+  return smoothstep(0.5, 0, since) * mix(1, smoothstep(0, 1.6, time), rises)
+}
 
 // ── The tree ────────────────────────────────────────────────────────────────
 const FAR = 39
@@ -500,14 +513,20 @@ const night = buffer({ once: true, scale: 0.25, float: 16 }, p => {
   return vec4(color, 1)
 })
 
+// The tree is painted here first, so that it can melt into the night as one: were each part to
+// fade by itself, you would see the bough through the blossom.
+const tree = buffer({})
+
 const back = picture(p => {
   const lantern = state.at(vec2(COUNT, 0))
   const gap = vec2(p.point - lantern.xy)
-  const near = exp(-dot(gap, gap) / 30000) * lantern.z
+  const here = shown()
+  const near = exp(-dot(gap, gap) / 30000) * lantern.z * here
   const color = vec3(night.sample(p.uv).rgb + vec3(0.0052, 0.0024, 0.0036) * near)
   // A little grain, so the dark has no bands.
   const grain = (fract(sin(dot(p.pixel, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 160
-  return vec4(vec3(sqrt(color) + grain), 1)
+  const over = tree.at(p.cell)
+  return vec4(vec3((sqrt(color) + grain) * (1 - over.a * here) + over.rgb * here), 1)
 })
 
 // ── What a petal is ─────────────────────────────────────────────────────────
@@ -682,17 +701,17 @@ const bloomPaint = (u: number, v: number, slant: vec3, light: number, kind: numb
 }
 
 // Out of focus nobody sees a petal's curl, so these are flat across.
-const haze = shapes({ count: 8, instances: FAR * 6, cover: 0.5, draw: 'strip' }, (vertex, i) => bloom(vertex, i, 3, vec2(mod(vertex, 2) * 2 - 1, floor(vertex / 2))), s =>
+const haze = shapes({ count: 8, instances: FAR * 6, cover: 0.5, draw: 'strip', into: tree, clear: true }, (vertex, i) => bloom(vertex, i, 3, vec2(mod(vertex, 2) * 2 - 1, floor(vertex / 2))), s =>
   bloomPaint(s.a.x, s.a.y, vec3(s.a.z, s.a.w, s.b.x), s.b.y, s.b.z, s.b.w, s.point),
 )
 
-const blossom = shapes({ count: 19, instances: (FLOWERS - FAR) * 6, cover: 1.4, draw: 'strip' }, (vertex, i) => bloom(vertex, i + FAR * 6, 4, rung(vertex, 4)), s =>
+const blossom = shapes({ count: 19, instances: (FLOWERS - FAR) * 6, cover: 1.4, draw: 'strip', into: tree }, (vertex, i) => bloom(vertex, i + FAR * 6, 4, rung(vertex, 4)), s =>
   bloomPaint(s.a.x, s.a.y, vec3(s.a.z, s.a.w, s.b.x), s.b.y, s.b.z, s.b.w, s.point),
 )
 
 // The bough and its twigs: a smooth line through five points, round and rough.
 const wood = shapes(
-  { count: 66, instances: LIMBS, cover: 0.05, draw: 'strip' },
+  { count: 66, instances: LIMBS, cover: 0.05, draw: 'strip', into: tree },
   (vertex, i) => {
     const t = (floor(vertex / 2) / 32) * 4
     const seg = min(floor(t), 3)
@@ -732,7 +751,7 @@ const wood = shapes(
 
 // Stalks: each flower hangs from its cluster's knot by a thin stem that swells at the end.
 const stalk = shapes(
-  { count: 12, instances: FLOWERS - FAR, cover: 0.08, draw: 'strip' },
+  { count: 12, instances: FLOWERS - FAR, cover: 0.08, draw: 'strip', into: tree },
   (vertex, i) => {
     const f = i + FAR
     const me = flower(f)
@@ -767,7 +786,7 @@ const stalk = shapes(
 // Stamens: a fan of fine threads, each with a grain of pollen at its end.
 const THREADS = 17
 const stamen = shapes(
-  { count: 4, instances: HEARTS * THREADS, cover: 0.25, draw: 'strip' },
+  { count: 4, instances: HEARTS * THREADS, cover: 0.25, draw: 'strip', into: tree },
   (vertex, i) => {
     const h = floor(i / THREADS)
     const n = i - h * THREADS
@@ -815,7 +834,7 @@ const drift = shapes(
     // Fewer petals in a small window.
     const room = clamp((size.x * size.y) / 1300000, 0.4, 1)
     const spare = me.loose < 0.5 && fract(i * 0.618) > room
-    const seen = me.loose > 0.5 ? smoothstep(0, 1.2, pose.z) * smoothstep(LIFE, LIFE - 0.12, pose.z) : 1
+    const seen = shown() * (me.loose > 0.5 ? smoothstep(0, 1.2, pose.z) * smoothstep(LIFE, LIFE - 0.12, pose.z) : 1)
 
     const blur = 0.07 * (1 - me.depth)
     const spot = rung(vertex, 4)
@@ -860,4 +879,4 @@ const drift = shapes(
   },
 )
 
-export default shader({ fps: 30, passes: [state, swing, night, back, haze, wood, stalk, blossom, stamen, drift] })
+export default shader({ fps: 30, passes: [state, swing, night, tree, haze, wood, stalk, blossom, stamen, back, drift] })

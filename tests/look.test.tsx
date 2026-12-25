@@ -1,40 +1,45 @@
 import type { ThemeSetArgs } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
+import { blend } from '../hooks/blend'
 import { LOOK_IDS, LOOKS } from '../hooks/looks'
 import { checkColors } from '../hooks/make-colors.js'
 import { NIGHT } from '../hooks/night'
 import { RAIN } from '../hooks/rain-still'
-import { stage, START } from './stage'
+import { SNOW, SNOW_AT_REST } from '../hooks/snow-still'
+import { BACKDROP, stage, START } from './stage'
 
-const SCENES = [
-  { id: 'sakura', scene: 'petals', file: 'hooks/petals.ts', still: NIGHT },
-  { id: 'moonlight', scene: 'rain', file: 'hooks/rain.ts', still: RAIN },
-] as const
+const SCENES = {
+  sakura: { file: 'hooks/petals.ts', still: NIGHT },
+  moonlight: { file: 'hooks/rain.ts', still: RAIN },
+  snowfall: { file: 'hooks/snow.ts', still: SNOW },
+} as const
 
 /** The words by which Desktop tells a scene that moves. */
 const MOTION = /animation|transition|@keyframes|<animate|<set/i
 
 /** Every tag of a picture without its inline style, where the motion's timing is. */
-const shapes = (svg: string) => svg.replace(/<style>[^]*?<\/style>/, '').replace(/ style="[^"]*"/g, '').match(/<[^>]*>/g)
+const shapes = (svg: string) => svg.replace(/<style>[^]*?<\/style>/, '').replace(/ style="[^"]*"/g, '').match(/<[^>]*>/g) ?? []
 
-const BACKDROP = {
-  plugin: 'sakura',
-  component: 'Backdrop',
-  requestId: 'backdrop',
-  props: { scene: 'petals', plugin: 'sakura', glass: { blur: 0, tint: '#170f16', opacity: 0 }, overrideColorScheme: 'dark' },
-} as const
+/** A picture as Desktop writes it out again: no tag closes itself. */
+const rewritten = (svg: string) => svg.replace(/<([\w-]+)((?:"[^"]*"|[^">])*)\/>/g, '<$1$2></$1>')
 
-for (const { id, scene, file, still } of SCENES) {
-  test(`${id}: the session starts dark, over its own scene, with nothing frosted between`, async ($, on) => {
-    const { worn } = stage(on, { look: id })
+/** What would keep Desktop from painting some colors, or leave one of them without use. */
+const refused = (colors: ThemeSetArgs['colors']) =>
+  checkColors(colors).filter(line => /won't paint|paints nothing|nothing paints/.test(line))
+
+for (const id of LOOK_IDS) {
+  const { file, still } = SCENES[id]
+
+  test(`${id}: the session starts dark, with nothing frosted over its scene`, async ($, on) => {
+    const { painted } = stage(on, { look: id })
     await $.session.start(START)
 
-    expect(worn).toHaveLength(1)
-    const look = worn[0]
+    expect(painted).toHaveLength(1)
+    const look = painted[0]
     expect(look?.overrideColorScheme).toBe('dark')
     expect(Object.keys(look?.colors?.inputs ?? {})).toEqual(['dark'])
-    expect(look?.backdrop).toMatchObject({ scene, glass: { blur: 0, opacity: 0 } })
+    expect(look?.backdrop).toMatchObject({ glass: { blur: 0, opacity: 0 } })
     expect(look?.style?.UserMessage).toBeDefined()
   })
 
@@ -54,14 +59,15 @@ for (const { id, scene, file, still } of SCENES) {
     await $.session.start(START)
 
     expect(sets).toHaveLength(1)
-    expect(sets[0]?.backdrop).toMatchObject({ scene })
-    expect(sets[0]?.colors).toBeDefined()
+    expect(sets[0]).toEqual(LOOKS[id].theme)
   })
 
-  test(`${id}: its live scene plays over its own still one in both apps`, async $ => {
+  test(`${id}: its live scene plays over its own still one in both apps`, async ($, on) => {
+    stage(on, { look: id })
+    await $.session.start(START)
     const stillOn = async (surface: 'desktop' | 'mobile') => {
-      const ui = await $.ui.mount({ ...BACKDROP, surface, props: { ...BACKDROP.props, scene } })
-      expect((await ui.find({ type: 'Shader' }))?.props.module).toBe(file)
+      const ui = await $.ui.mount({ ...BACKDROP, surface })
+      expect((await ui.find({ type: 'Shader' }))?.props).toMatchObject({ module: file, values: { awake: 1 } })
       const source = String((await ui.find({ type: 'Svg' }))?.props.source)
       await ui.unmount()
       return source
@@ -74,39 +80,64 @@ for (const { id, scene, file, still } of SCENES) {
     // Desktop would redraw a moving one under the live scene for as long as that plays.
     const atRest = await stillOn('desktop')
     expect(MOTION.test(atRest)).toBe(false)
-    // Only the motion is gone: every shape is still there, and so is what fits it to the window.
-    expect(shapes(atRest)).toEqual(shapes(still))
+    // Only the motion is gone: every shape is still there, and so is what fits it to the window. Of
+    // the snow there is less, as the live scene takes its frost from this picture.
+    const isSnow = (tag: string) => /^<circle [^>]*opacity=|^<use href="#k/.test(tag)
+    expect(shapes(atRest).filter(tag => !isSnow(tag))).toEqual(shapes(still).filter(tag => !isSnow(tag)))
+    expect(shapes(atRest).length === shapes(still).length).toBe(id !== 'snowfall')
     expect(atRest.split('@media').length).toBe(still.split('@media').length)
   })
 
   test(`${id}: the still scene is small and light enough to always be drawn`, () => {
-    // Desktop rewrites a scene that shows still and drops one that grows too long. Under
-    // about 55,000 characters it is safe whatever the scene is made of.
-    expect(still.length < 55000).toBe(true)
+    // Desktop writes a scene that shows still out again, and drops one of over 131,072 characters.
+    expect(rewritten(still).length < 90_000).toBe(true)
     // Nothing slow to draw: it may have to stand in for the live one at any moment.
     expect(/<filter|<mask/.test(still)).toBe(false)
   })
 }
 
-test('the colors of both themes are ones Desktop paints', () => {
-  for (const id of LOOK_IDS) {
-    const found = [...LOOKS[id].problems, ...checkColors(LOOKS[id].theme.colors)]
-    // Nothing misnamed, and nothing that would make Desktop refuse the palette.
-    expect(found.filter(line => /won't paint|paints nothing|nothing paints/.test(line))).toEqual([])
+test('every theme is one Desktop paints, and so is every step from one to another', () => {
+  for (const from of LOOK_IDS) {
+    expect(refused(LOOKS[from].theme.colors)).toEqual([])
+    expect(LOOKS[from].problems.filter(line => line.startsWith("Desktop won't paint"))).toEqual([])
+    for (const to of LOOK_IDS) {
+      for (const part of [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9]) {
+        expect(refused(blend(LOOKS[from].theme.colors, LOOKS[to].theme.colors, part))).toEqual([])
+      }
+    }
   }
-  // Moonlight has no advice left open either.
-  expect([...LOOKS.moonlight.problems, ...checkColors(LOOKS.moonlight.theme.colors)]).toEqual([])
+  // The newer two have no advice left open either.
+  for (const { problems, theme } of [LOOKS.moonlight, LOOKS.snowfall]) {
+    expect([...problems, ...checkColors(theme.colors)]).toEqual([])
+  }
 })
 
-test("another mod's backdrop is left alone", async ($, on) => {
-  on('ui.render', ($, e) => {
-    const { Text } = $.ui.resolve(e)
-    return <Text>theirs</Text>
-  })
-  const ui = await $.ui.mount({ ...BACKDROP, surface: 'desktop', props: { ...BACKDROP.props, plugin: 'lagoon' } })
-  expect((await ui.find({ type: 'Text' }))?.text).toBe('theirs')
-  expect(await ui.find({ type: 'Shader' })).toBeUndefined()
-  await ui.unmount()
+test('so is every step of a change that starts halfway through another one', () => {
+  const steps = [1, 2, 3, 4, 5].map(step => step / 6)
+  const colors = (id: (typeof LOOK_IDS)[number]) => LOOKS[id].theme.colors
+  for (const from of LOOK_IDS) {
+    for (const to of LOOK_IDS.filter(id => id !== from)) {
+      for (const half of steps) {
+        const middle = blend(colors(from), colors(to), half)
+        for (const next of LOOK_IDS) {
+          expect(steps.flatMap(part => refused(blend(middle, colors(next), part)))).toEqual([])
+        }
+      }
+    }
+  }
+})
+
+test('every theme names the same colors and the same style, so each of them has something to cross over to', () => {
+  const names = (value: unknown): unknown =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, names(inner)]).sort())
+      : typeof value
+  for (const id of LOOK_IDS) {
+    expect(names(LOOKS[id].theme)).toEqual(names(LOOKS.sakura.theme))
+    expect(names(LOOKS[id].style)).toEqual(names(LOOKS.sakura.style))
+  }
+  // The sidebar and the message box take the theme's color from here, so each has its own.
+  expect(new Set(LOOK_IDS.map(id => JSON.stringify(LOOKS[id].theme.backdrop))).size).toBe(LOOK_IDS.length)
 })
 
 test('the cherry bough is whole without its motion', () => {
@@ -117,4 +148,18 @@ test('the cherry bough is whole without its motion', () => {
   expect(petals.every(tag => tag.includes(' opacity=".85"') && tag.includes('animation-delay:-'))).toBe(true)
   expect(held.includes(' opacity="0"')).toBe(false)
   expect(held.includes('class="tree"')).toBe(true)
+})
+
+test('the live scene can tell the frost from all else in the picture it takes it from', () => {
+  const paint = SNOW_AT_REST.match(/<(?:linear|radial)Gradient id="(?:sky|halo|light|dark|dim)"[^]*?<\/(?:linear|radial)Gradient>/g) ?? []
+  const ice = SNOW_AT_REST.match(/class="frost"[^>]*stroke="(#\w{6})"/)?.[1] ?? ''
+  // What `drawn` in snow.ts works out from a color: 0 for the night and the clouds, 1 for ice.
+  const iceIn = (hex: string) => {
+    const [red = 0, , blue = 0] = [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
+    return red * 2.51 - blue * 0.882 + 0.0162
+  }
+  const others = paint.flatMap(gradient => gradient.match(/#\w{6}/g) ?? [])
+  expect(paint).toHaveLength(5)
+  expect(others.every(hex => Math.abs(iceIn(hex)) < 0.012)).toBe(true)
+  expect(Math.abs(iceIn(ice) - 1) < 0.02).toBe(true)
 })

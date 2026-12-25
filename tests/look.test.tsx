@@ -96,6 +96,19 @@ for (const id of LOOK_IDS) {
   })
 }
 
+test('moonlight: lightning in the still picture never flashes too often, and none shows at rest', () => {
+  const strikes = [...RAIN.matchAll(/animation-duration:(\d+)s;animation-delay:(\d+)s/g)]
+  const times = strikes
+    .flatMap(([, every, after]) => Array.from({ length: 200 }, (_, i) => Number(after) + i * Number(every)))
+    .sort((a, b) => a - b)
+  const gaps = times.slice(1).map((time, i) => time - (times[i] ?? 0))
+
+  expect(strikes).toHaveLength(3)
+  // An app stops a picture that flashes too often: a strike is two flashes, so two must not come at once.
+  expect(Math.min(...gaps) >= 2).toBe(true)
+  expect(RAIN.includes('.f{opacity:0;transform:scale(0);')).toBe(true)
+})
+
 test('every theme is one Desktop paints, and so is every step from one to another', () => {
   for (const from of LOOK_IDS) {
     expect(refused(LOOKS[from].theme.colors)).toEqual([])

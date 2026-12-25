@@ -1,5 +1,6 @@
 // A window on a wet night. Rain sits on the glass in drops that gather, let go and run, and
-// each drop shows the moonlit sky behind it upside down, the way a real one does.
+// each drop shows the moonlit sky behind it upside down, the way a real one does. Now and then
+// lightning comes down beside the words, or only lights the clouds from inside.
 import {
   PI,
   abs,
@@ -452,18 +453,102 @@ const state: Buffer = buffer({ size: [145, 2], float: 32, filter: 'nearest' }, p
   return kept(p.cell.y < 0.5 ? vec4(pos, vel) : vec4(radius, full, mode, age))
 })
 
+// ── The storm ───────────────────────────────────────────────────────────────
+/** How bright a strike is at its age. It comes in two or three strokes, each gone in a blink: `long`
+ *  says how long one lasts. Never more than three, as quick flashes are hard on the eyes. */
+const strokes = (age: number, seed: number, long: number) => {
+  const second = 0.11 + 0.1 * hash(seed + 2.1)
+  const third = second + 0.13 + 0.16 * hash(seed + 2.3)
+  const again = (0.45 + 0.45 * hash(seed + 2.5)) * step(second, age) * exp(-max(age - second, 0) / long)
+  const once = (0.3 + 0.4 * hash(seed + 2.7)) * step(0.45, hash(seed + 2.9)) * step(third, age) * exp(-max(age - third, 0) / long)
+  // Some are further off than others.
+  return min(0.9 * exp(-age / long) + again + once + 0.1 * exp(-age / 0.28), 1) * (0.74 + 0.26 * hash(seed + 3.1))
+}
+// Three texels. The seconds until the next strike, the age of the last one, a number from 0 to 1
+// that all else about it follows from, and luck: gathered from the times between frames, which are
+// never quite the same, so no two nights are alike. Then where it leaves its cloud, where it comes
+// down, and whether it shows itself or only lights the clouds from inside. Then the same for those
+// who draw its light, with how bright it is: below 0 where there is no bolt to see.
+const storm: Buffer = buffer({ size: [3, 1], float: 32, filter: 'nearest' }, p => {
+  const last = storm.at(vec2(0, 0))
+  const now = tick()
+  const luck = fract(last.w * 7.31 + now * 971.7)
+  let wait = last.x - now
+  let age = last.y > 94 ? 95 : min(last.y + now, 90)
+  let seed = last.z
+  let place = storm.at(vec2(1, 0))
+  if (first) {
+    return p.cell.x < 0.5 ? vec4(3, 95, 0, 0) : vec4(0)
+  }
+  if (wait <= 0) {
+    if (last.y > 94) {
+      // Luck has gathered by now: it says when the first one comes.
+      wait = 1 + 5 * luck
+      age = 90
+    } else {
+      seed = luck
+      age = 0
+      // Mostly many seconds apart, now and then two close together.
+      const far = hash(seed + 0.21)
+      wait = hash(seed + 0.43) < 0.16 ? 1.5 + 1.5 * far : 7 + 32 * far * far
+      // It comes down beside the words where there is room, and not across the moon.
+      const box = prompt()
+      const isNamed = box.z > 0.01
+      const left = isNamed ? box.x * size.x : size.x * 0.5
+      const right = isNamed ? box.z * size.x : size.x * 0.5
+      const lean = isNamed ? left + right - size.x : 0
+      const from = max(lean, 0)
+      const to = size.x + min(lean, 0)
+      const across = 0.18 + 0.64 * hash(seed + 0.61)
+      const isBolt = last.y > 89 || hash(seed + 0.93) < 0.64
+      let x = mix(from, to, across)
+      if (max(left - from, to - right) > 90) {
+        const isRight = left - from < 90 || (to - right > 90 && hash(seed + 0.77) < 0.55)
+        x = isRight ? mix(right, to, across) : mix(from, left, across)
+      }
+      const high = min(size.y * (isBolt ? 0.62 + 0.2 * hash(seed + 1.13) : 0.45 + 0.35 * hash(seed + 1.13)), 900)
+      place = vec4(x, x > size.x - 290 * scale() ? min(high, size.y - 312 * scale()) : high, x + (hash(seed + 1.31) - 0.5) * 130 * scale(), isBolt ? 1 : 0)
+    }
+  }
+  if (p.cell.x > 1.5) {
+    return kept(vec4(place.xyz, place.w > 0.5 ? strokes(age, seed, 0.085) : -0.85 * strokes(age, seed, 0.15)))
+  }
+  return kept(p.cell.x < 0.5 ? vec4(wait, age, seed, luck) : place)
+})
+/** A line with corners, the first of them wide apart and each next kind half as wide: how far aside
+ *  it is at `t`, from 0 where it starts. */
+const jagged = (t: number, seed: number, kinds: number) => {
+  let sum = 0
+  let part = 1
+  let steps = 4
+  for (let o = 0; o < kinds; o++) {
+    const x = t * steps
+    const n = floor(x) + seed * 83.1 + o * 19.7
+    sum += part * (mix(hash(n), hash(n + 1), fract(x)) - 0.5)
+    part *= 0.6
+    steps *= 2
+  }
+  return sum * min(t * 12, 1)
+}
+/** How far a bolt runs, from where it leaves its cloud to below the window. */
+const reach = (place: vec4) => place.y + 24
+/** How far aside of its straight way a bolt is, `down` of the way. */
+const stray = (place: vec4, down: number, kinds: number) => jagged(down, fract(place.x * 0.0137 + place.y * 0.0071), kinds) * 0.105 * reach(place)
+
 // ── The night outside ───────────────────────────────────────────────────────
 /** Cloud, as noise that repeats. */
 const cloud = buffer({ size: [256, 256], once: true, wrap: 'repeat', float: 16 }, p => {
   let sum = 0
+  let fine = 0
   let part = 0.5
   let wide = 5
   for (let o = 0; o < 5; o++) {
     sum += part * noise(p.uv.x * wide, p.uv.y * wide + o * 3, wide)
+    fine += part * noise(p.uv.x * wide * 3, p.uv.y * wide * 3 + o * 5 + 1, wide * 3)
     part *= 0.5
     wide *= 2
   }
-  return vec4(sum, 0, 0, 1)
+  return vec4(sum, fine, 0, 1)
 })
 
 // The moon, large in the top right corner and cut off by it. Its face is drawn once: how
@@ -515,6 +600,9 @@ const moon = buffer({ size: [768, 768], once: true, float: 16 }, p => {
 const DISC = vec3(0.72, 0.64, 0.93)
 const SEAS = vec3(0.92, 0.88, 1.08)
 const HALO = vec3(0.074, 0.047, 0.158)
+// The most light a strike throws into the clouds: under a tenth of white, but for the spot where it
+// leaves them. It should light up a dark room, not dazzle.
+const STRIKE = vec3(0.094, 0.071, 0.192)
 /** Where the moon hangs, in points. */
 const moonAt = () => vec2(size.x - 104 * scale(), size.y - 132 * scale())
 /** How much of its light the moon keeps: less when the words reach across it, so it dims as a whole. */
@@ -537,7 +625,8 @@ const sky = buffer({ scale: 0.4, float: 16 }, p => {
   const gap = vec2((p.point - moonAt()) / scale())
   const far = length(gap)
   const wind = time * 0.0016
-  const thick = cloud.sample(vec2(gap.x / 1500 + wind, gap.y / 620)).x * 0.62 + cloud.sample(vec2(gap.x / 620 + wind * 2.1, gap.y / 240 + 0.37)).x * 0.38
+  const banks = cloud.sample(vec2(gap.x / 620 + wind * 2.1, gap.y / 240 + 0.37))
+  const thick = cloud.sample(vec2(gap.x / 1500 + wind, gap.y / 620)).x * 0.62 + banks.x * 0.38
   const veil = smoothstep(0.42, 0.72, thick)
   let color = vec3(mix(vec3(mix(vec3(0.003, 0.0019, 0.0096), vec3(0.0055, 0.0035, 0.0178), smoothstep(0, 0.55, up))), vec3(0.0129, 0.0081, 0.04), smoothstep(0.42, 1, up)))
   // Thin cloud takes light near the moon and hides it where it is thick.
@@ -545,15 +634,34 @@ const sky = buffer({ scale: 0.4, float: 16 }, p => {
   // Close to its edge the glow comes and goes with the moon: without one it would show its outline.
   const glow = shown() * (0.8 * exp(-rim / 14) + 0.7 * exp(-rim / 52)) + 0.5 * exp((-rim * rim) / 90000)
   color = vec3(color * (1 + 0.35 * veil) + HALO * glow * (0.42 + 0.8 * veil))
+  const strike = storm.at(vec2(2, 0))
+  const power = abs(strike.w)
+  if (power > 0.003) {
+    // Lightning shows what a cloud is made of: it glows where it is thin and stays dark where it is
+    // thick, and the light fades with the way from where it left the cloud.
+    const lit = smoothstep(0.3, 0.66, banks.x * 0.45 + banks.y * 0.55) * (0.35 + 0.65 * veil)
+    const away = vec2(vec2(p.point - strike.xy) * vec2(1, 1.5) / scale())
+    const spread = dot(away, away)
+    // Around a bolt the air glows all along its way.
+    const down = clamp((strike.y - p.point.y) / reach(strike), 0, 1)
+    const aside = abs(p.point.x - mix(strike.x, strike.z, down) - stray(strike, down, 2)) / scale()
+    const along = step(0, strike.w) * smoothstep(-30, 40, strike.y - p.point.y) * (0.6 * exp(-aside / 16) + 0.16 * exp(-aside / 90))
+    const light = (0.12 + lit) * (1.5 * exp(-spread / 26000) + 0.85 * exp(-spread / 230000)) + along
+    color = vec3(color + STRIKE * (1 - exp(-light * power)) * (1 + 1.3 * exp(-spread / 5000)) * shown())
+  }
   // A bank of cloud lies along the top of the window, where the title bar has its words.
   const roof = smoothstep(size.y - 138, size.y - 34, p.point.y)
   return vec4(color * (1 - 0.35 * roof), (1 - 0.74 * veil) * (1 - 0.88 * roof))
 })
-// The same with the moon in it, for the drops to bend.
+// The same with the moon and the bolt in it, for the drops to bend.
 const outside = buffer({ scale: 0.4, float: 16 }, p => {
   const night = sky.at(p.cell)
   const face = moonlight(vec2((p.point - moonAt()) / (172 * scale())))
-  return vec4(night.rgb + face.rgb * face.a * night.a * hush(), 1)
+  // The bolt too: every drop near it shows a small streak of it.
+  const strike = storm.at(vec2(2, 0))
+  const aside = (p.point.x - mix(strike.x, strike.z, clamp(1 - p.point.y / max(strike.y, 1), 0, 1))) / (15 * scale())
+  const streak = max(strike.w, 0) * exp(-aside * aside) * smoothstep(0, 70, strike.y - p.point.y) * shown()
+  return vec4(night.rgb + face.rgb * face.a * night.a * hush() + vec3(0.5, 0.43, 0.74) * streak, 1)
 })
 
 // ── The glass ───────────────────────────────────────────────────────────────
@@ -648,6 +756,12 @@ const falling = (at: vec2, wide: number, long: number, speed: number, seed: numb
 }
 
 const LIT = vec3(0.45, 0.37, 0.68)
+/** How wet the glass is at a place: more in some than in others, and nearly dry behind the words. */
+const dampness = (at: vec2, level: vec4) => {
+  const trail = smoothstep(0.06, 0.3, level.y) * smoothstep(0.95, 0.5, level.y)
+  const patch = mix(0.42, 1.12, smoothstep(0.36, 0.6, cloud.sample(vec2(at / 830 + 0.13)).x))
+  return max(level.x * patch, trail * 0.7) * (1 - 0.74 * words(at, 190))
+}
 
 const back = picture(p => {
   const behind = words(p.point, 70)
@@ -671,14 +785,10 @@ const back = picture(p => {
   const rim = (max(-slope, 0) * 1.1 + max(slope, 0) * 0.45) * (1 - 0.55 * behind) * here
   color = vec3(color * (1 + 0.16 * film) + (lit * 0.5 + LIT * 0.016) * rim)
 
-  // The fine droplets: each a small lens. The glass is wetter in some places than in others, and
-  // nearly dry behind the words.
+  // The fine droplets: each a small lens.
   const bead = beads.sample(vec2(p.point / 512))
   const lean = vec2(bead.xy * 2 - 1)
-  const trail = smoothstep(0.06, 0.3, level.y) * smoothstep(0.95, 0.5, level.y)
-  const patch = mix(0.42, 1.12, smoothstep(0.36, 0.6, cloud.sample(vec2(p.point / 830 + 0.13)).x))
-  const damp = max(level.x * patch, trail * 0.7) * (1 - 0.74 * words(p.point, 190))
-  const showing = smoothstep(bead.w, bead.w + 0.13, damp)
+  const showing = smoothstep(bead.w, bead.w + 0.13, dampness(p.point, level))
   const inside = smoothstep(0.02, 0.3, bead.z) * showing * (1 - 0.35 * behind) * here
   const seen = vec3(outside.sample(vec2(p.uv - lean * vec2(0.12, 0.2))).rgb)
   const low = smoothstep(0.25, 0.95, dot(lean, vec2(-0.42, -0.9)))
@@ -691,6 +801,82 @@ const back = picture(p => {
   const grain = (fract(sin(dot(p.pixel, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 160
   return vec4(vec3(sqrt(calm(color, behind)) + grain), 1)
 })
+
+// ── The bolt ────────────────────────────────────────────────────────────────
+// Drawn in pieces of eight short lines each, so that all of it is equally fine: eight pieces run
+// from the cloud to the ground, two make each limb, and the rest are twigs on the limbs.
+const PIECES = 28
+/** A direction, turned. */
+const turned = (way: vec2, by: number) => vec2(way.x * cos(by) - way.y * sin(by), way.x * sin(by) + way.y * cos(by))
+/** How broad and bright a piece is: 1 for the trunk, less for its limbs and least for the twigs. */
+const rank = (i: number) => (i < 7.5 ? 1 : i < 19.5 ? 0.5 : 0.3)
+// Where each piece runs, with one spot more at either end to see its direction. Then how bright it
+// is there, dimmed by words in front, and how wet the glass is.
+const path = buffer({ size: [11, PIECES], float: 32, filter: 'nearest' }, p => {
+  const place = storm.at(vec2(2, 0))
+  if (place.w < 0.01) {
+    return vec4(0)
+  }
+  const last = storm.at(vec2(0, 0))
+  const age = last.y
+  const seed = last.z
+  const i = p.cell.y
+  const spot = (p.cell.x - 1) / 8
+  const long = reach(place)
+  const way = vec2(place.z - place.x, -long)
+  const trunk = (u: number) => vec2(place.xy + way * u + vec2(stray(place, u, 5), 0))
+  const done = (at: vec2, light: number) => vec4(at, light * rank(i) * (1 - 0.84 * words(at, 70)) * shown(), dampness(at, wet.sample(vec2(at / size))))
+  if (i < 7.5) {
+    // It comes out of its cloud slowly.
+    const t = (i + spot) / 8
+    return done(trunk(t), strokes(age, seed, 0.07) * smoothstep(0, 0.16, t) * (0.75 + 0.5 * wave(t * 9 + seed * 40)))
+  }
+  const isTwig = i > 19.5
+  const k = isTwig ? mod(i - 20, 6) : floor((i - 8) / 2)
+  const own = hash(seed * 31.7 + k * 5.3)
+  const side = mod(k, 2) * 2 - 1
+  const from = 0.1 + 0.1 * k + 0.09 * hash(seed * 23.3 + k * 7.7)
+  const dir = turned(vec2(way / long), side * (0.4 + 0.55 * own))
+  const limb = long * (1 - 0.8 * from) * (0.12 + 0.34 * hash(seed * 17.9 + k * 3.1))
+  const bent = (u: number) => vec2(trunk(from) + dir * u * limb + vec2(-dir.y, dir.x) * jagged(u, own, 4) * limb * 0.16)
+  // The limbs light up in the first stroke only: the next ones go down the trunk alone.
+  const flash = exp(-age / 0.08) * step(0.14, own)
+  if (!isTwig) {
+    const t = (mod(i, 2) + spot) / 2
+    return done(bent(t), flash * smoothstep(1, 0.3, t))
+  }
+  const other = hash(seed * 41.3 + i * 2.9)
+  const fork = turned(dir, (hash(i * 3.3 + seed * 9.1) < 0.7 ? -side : side) * (0.3 + 0.5 * other))
+  const twig = limb * (0.2 + 0.3 * hash(seed * 13.7 + i * 4.3))
+  return done(vec2(bent(0.2 + 0.5 * other) + fork * spot * twig + vec2(-fork.y, fork.x) * jagged(spot, other, 3) * twig * 0.18), flash * smoothstep(1, 0.2, spot))
+})
+const bolt = shapes(
+  { count: 18, instances: PIECES, cover: 0.13, draw: 'strip', blend: 'add' },
+  (vertex, i) => {
+    const k = floor(vertex / 2)
+    const at = path.at(vec2(k + 1, i))
+    if (at.z < 0.002) {
+      return { hide: true }
+    }
+    const run = vec2(path.at(vec2(k + 2, i)).xy - path.at(vec2(k, i)).xy)
+    const wide = (1.8 + 3.4 * rank(i)) * scale()
+    const aside = (mod(vertex, 2) * 2 - 1) * wide
+    return {
+      at: ((at.xy + (vec2(-run.y, run.x) / max(length(run), 0.01)) * aside) / size) * 2 - 1,
+      a: vec4(aside, at.z, max((0.4 + 0.75 * rank(i)) * scale(), 0.6 * px), wide),
+      b: vec4(at.w, 0, 0, 0),
+    }
+  },
+  s => {
+    const far = abs(s.a.x)
+    const core = exp((-far * far) / (s.a.z * s.a.z))
+    const halo = exp(-far / 2) * smoothstep(s.a.w, s.a.w * 0.4, far)
+    // The fine droplets on the glass break it up.
+    const bead = beads.sample(vec2(s.point / 512))
+    const clear = 1 - 0.6 * smoothstep(0.02, 0.3, bead.z) * smoothstep(bead.w, bead.w + 0.13, s.b.x)
+    return vec4(vec3((vec3(0.95, 0.92, 1) * core + vec3(0.3, 0.24, 0.5) * halo) * s.a.y * clear), 0)
+  },
+)
 
 // ── Drawing the drops ───────────────────────────────────────────────────────
 const drops = shapes(
@@ -755,4 +941,4 @@ const drops = shapes(
   },
 )
 
-export default shader({ fps: 30, passes: [cloud, moon, beads, state, sky, outside, wet, track, back, drops] })
+export default shader({ fps: 30, passes: [cloud, moon, beads, storm, state, sky, outside, wet, track, back, path, bolt, drops] })

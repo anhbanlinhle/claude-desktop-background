@@ -3,7 +3,7 @@
 Three dark themes for Claude, each with a live background, and a picker to switch between them.
 
 - **Sakura**: a cherry branch in blossom hangs over a plum-black night, and pastel pink petals fall across the window. They drift on a light breeze, scatter when you click, and sometimes settle on the prompt box.
-- **Moonlight**: rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Your pointer wipes the glass, and a click shakes drops loose.
+- **Moonlight**: rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Now and then lightning strikes beside your words, or only lights the clouds from inside. Your pointer wipes the glass, and a click shakes drops loose.
 - **Snowfall**: snow falls under moonlit clouds on a blue-black night, and frost grows over the window from the corner. Your pointer melts the frost, which freezes over again, and stirs the snow. A click throws up a puff of it.
 
 The colors stay dark whatever mode Claude is in, and the scene dims behind the conversation so the words stay easy to read.
@@ -51,7 +51,7 @@ This repository is private, so you need two things first: an invitation to it on
 - `hooks/change.ts` goes from one theme to another, and `hooks/blend.ts` works out the colors in between.
 - `hooks/petals.ts` is Sakura's live scene: the branch, the flowers and the falling petals.
 - `hooks/night.ts` is the still picture shown until that scene starts.
-- `hooks/rain.ts` is Moonlight's live scene, and `hooks/rain-still.ts` is its still picture.
+- `hooks/rain.ts` is Moonlight's live scene, and `hooks/rain-still.ts` is its still picture. In the live scene, `storm` decides when lightning comes: the line that sets `wait` says how many seconds until the next strike. Phones show the still picture, where three strikes take turns.
 - `hooks/snow.ts` is Snowfall's live scene, and `hooks/snow-still.ts` is its still picture. The live scene takes the frost from that picture by its color, so if you change the colors there, change `drawn` in `snow.ts` to match.
 - `hooks/make-colors.js` works out the full set of colors from a few, and checks that text stays readable.
 - `types/index.d.ts` names what the mod keeps while a session runs, such as which theme is on.

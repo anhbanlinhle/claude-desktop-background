@@ -2,16 +2,14 @@ import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
 import { LOOK_IDS, LOOKS } from '../hooks/looks'
-import { fit } from '../hooks/menu'
-import { BACKDROP, BESIDE, CHANGED_MS, FOOTER, HINT, onRow, pick, pressButton, stage, START } from './stage'
+import { fit, narrowest } from '../hooks/menu'
+import { BACKDROP, BESIDE, CHANGED_MS, HINT, onRow, pick, pressButton, SQUEEZED, stage, START, WORDS } from './stage'
 
 /** What the picker's button says, and which themes its menu names while that is open. */
 async function picker($: Engine): Promise<{ button: string | undefined; rows: string[] }> {
-  const footer = await $.ui.mount(FOOTER)
-  const button = (await footer.find({ key: 'theme' }))?.text.trim()
-  await footer.unmount()
   const beside = await $.ui.mount(BESIDE)
-  const isOpen = (await beside.find({ type: 'Client' })) !== undefined
+  const button = (await beside.find({ type: 'Text', in: 'theme' }))?.text
+  const isOpen = (await beside.find({ type: 'Client', key: 'themes' })) !== undefined
   const texts = isOpen ? (await beside.findAll({ type: 'Text', in: 'themes' })).map(text => text.text) : []
   await beside.unmount()
   return { button, rows: texts.filter(text => NAMES.includes(text)) }
@@ -65,48 +63,133 @@ test('the row under the pointer lights up, and with none there the theme that is
   }
   expect(await lit()).toEqual(['sakura'])
   // The app doesn't say where the pointer comes in, so that alone lights nothing else.
-  await beside.pointer({ type: 'enter', x: 0, y: 8 })
+  await beside.pointer({ type: 'enter', x: 0, y: 8, in: 'themes' })
   expect(await lit()).toEqual(['sakura'])
   for (const id of LOOK_IDS) {
     await beside.pointer({ type: 'move', ...onRow(id) })
     expect(await lit()).toEqual([id])
   }
-  await beside.pointer({ type: 'leave', x: 0, y: 0 })
+  await beside.pointer({ type: 'leave', x: 0, y: 0, in: 'themes' })
   expect(await lit()).toEqual(['sakura'])
   await beside.unmount()
 })
 
-test('the menu fits the lines the app gives it, however many themes there are', () => {
+test('the menu fits the room the app gives it, however many themes there are', () => {
+  const some = (count: number) => Array.from({ length: count }, (_, i) => WORDS[i % WORDS.length]!)
   for (let count = 1; count <= 24; count++) {
     for (let lines = 3; lines <= 14; lines++) {
-      const { down, height } = fit(count, lines)
-      // Its edges take a line, and a row lower than this cuts its letters.
-      expect(Math.min(count, down) * height + 1 <= lines).toBe(true)
-      expect(height >= 1.4).toBe(true)
+      for (let columns = narrowest(WORDS); columns <= 60; columns++) {
+        const rows = some(count)
+        const { down, height, says, wide } = fit(rows, { lines, columns })
+        // Its edges take a line, and a row lower than this cuts its letters.
+        expect(Math.min(count, down) * height + 1 <= lines).toBe(true)
+        expect(height >= 1.4).toBe(true)
+        // Names in columns need more room than any window is sure to have. Everything else fits.
+        expect(wide <= columns || (says === 'name' && down < count)).toBe(true)
+      }
     }
   }
-  expect([4, 5, 9, 10].map(count => fit(count, 14).says)).toEqual(['under', 'under', 'beside', 'name'])
+  const says = (count: number, columns: number) => fit(some(count), { lines: 14, columns }).says
+  expect([4, 5, 6, 9, 10].map(count => says(count, 29))).toEqual(['under', 'under', 'name', 'name', 'name'])
+  expect([4, 5, 6, 9, 10].map(count => says(count, 60))).toEqual(['under', 'under', 'beside', 'beside', 'name'])
 })
 
 test('with few lines the menu puts the names in columns, and each can still be picked', async ($, on) => {
   const { saved } = stage(on)
   await $.session.start(START)
-  const lines = 5
-  const { down, height, says } = fit(LOOK_IDS.length, lines)
+  const room = { lines: 5, columns: 60 }
+  const { down, height, says } = fit(WORDS, room)
   expect(says).toBe('name')
   for (const [i, id] of LOOK_IDS.entries()) {
     await pressButton($)
-    const beside = await $.ui.mount({ ...BESIDE, props: { ...BESIDE.props, floatRows: lines } })
+    const beside = await $.ui.mount({
+      ...BESIDE,
+      props: { ...BESIDE.props, floatRows: room.lines, maxColumns: room.columns },
+    })
     const columns = (await beside.findAll({ type: 'Box', in: 'themes' })).filter(box => box.key?.startsWith('from '))
     expect(columns).toHaveLength(Math.ceil(LOOK_IDS.length / down))
     const wide = Number(columns[0]?.props.width)
     const x = (Math.floor(i / down) + 0.5) * wide
     const y = ((i % down) + 0.5) * height
-    const at = { x: Math.floor(x), y: Math.floor(y), fine: { x, y } }
+    const at = { x: Math.floor(x), y: Math.floor(y), fine: { x, y }, in: 'themes' }
     await beside.pointer({ type: 'down', button: 'left', ...at })
     await beside.pointer({ type: 'up', button: 'left', ...at })
     await beside.unmount()
     expect(saved).toEqual({ look: id })
+  }
+})
+
+test('a menu too wide for the room beside the message box opens above it', async ($, on) => {
+  stage(on)
+  await $.session.start(START)
+  await pressButton($)
+  for (const [maxColumns, isAbove] of [[60, false], [29, true]] as const) {
+    const ui = await $.ui.mount({ ...BESIDE, props: { ...BESIDE.props, maxColumns, floatRows: 5 } })
+    const floats = (await ui.findAll({ type: 'Box' })).filter(box => box.props.position === 'absolute')
+    expect(floats.map(box => box.props.anchor === 'above')).toEqual([isAbove])
+    await ui.unmount()
+  }
+})
+
+test('the button is as high as the model\'s, and lights up under the pointer and while its menu is open', async ($, on) => {
+  stage(on)
+  await $.session.start(START)
+  const beside = await $.ui.mount(BESIDE)
+  /** The part of it that can be seen. */
+  const face = async () => (await beside.findAll({ type: 'Box', in: 'theme' })).find(box => box.props.height !== undefined)
+  const light = async () => String((await face())?.props.backgroundColor)
+  // 24 of the app's pixels: a line is 16. With a padding of its own, the letters would lose room.
+  expect((await face())?.props).toMatchObject({ height: 1.5, paddingY: 0 })
+
+  const rest = await light()
+  await beside.pointer({ type: 'enter', x: 0, y: 0, in: 'theme' })
+  const lit = await light()
+  await beside.pointer({ type: 'down', button: 'left', x: 2, y: 1, in: 'theme' })
+  const open = await light()
+  expect(new Set([rest, lit, open]).size).toBe(3)
+  await beside.pointer({ type: 'leave', x: 0, y: 0, in: 'theme' })
+  expect(await light()).toBe(open)
+  await beside.pointer({ type: 'down', button: 'left', x: 2, y: 1, in: 'theme' })
+  await beside.pointer({ type: 'leave', x: 0, y: 0, in: 'theme' })
+  expect(await light()).toBe(rest)
+
+  // Another mouse button is no press.
+  await beside.pointer({ type: 'down', button: 'right', x: 2, y: 1, in: 'theme' })
+  expect(await beside.find({ type: 'Client', key: 'themes' })).toBeUndefined()
+  await beside.unmount()
+})
+
+test('with no room beside the message box the picker floats above it, and works there too', async ($, on) => {
+  const { saved } = stage(on)
+  await $.session.start(START)
+  const squeezed = await $.ui.mount(SQUEEZED)
+  const boxes = () => squeezed.findAll({ type: 'Box' })
+  const floats = async () => (await boxes()).filter(box => box.props.anchor === 'above')
+  // The cell itself has no width: a wider one would not fit, and the app leaves out what doesn't.
+  expect((await boxes()).some(box => box.props.width === 0)).toBe(true)
+  expect(await floats()).toHaveLength(1)
+  await squeezed.pointer({ type: 'down', button: 'left', x: 2, y: 1, in: 'theme' })
+  expect(await floats()).toHaveLength(2)
+  const { height } = fit(WORDS, { lines: 12, columns: 68 })
+  const y = 1.5 * height
+  await squeezed.pointer({ type: 'up', button: 'left', x: 2, y: Math.floor(y), fine: { x: 2.5, y }, in: 'themes' })
+  expect(saved).toEqual({ look: 'moonlight' })
+  expect(await floats()).toHaveLength(1)
+  await squeezed.unmount()
+})
+
+test('a pick never moves the button from one place to the other', async ($, on) => {
+  stage(on)
+  await $.session.start(START)
+  const isBeside = async (maxColumns: number) => {
+    const ui = await $.ui.mount({ ...BESIDE, props: { ...BESIDE.props, maxColumns } })
+    const boxes = await ui.findAll({ type: 'Box' })
+    await ui.unmount()
+    return boxes.every(box => box.props.anchor === undefined)
+  }
+  for (const id of LOOK_IDS) {
+    await pick($, id)
+    expect([await isBeside(narrowest(WORDS)), await isBeside(narrowest(WORDS) - 1)]).toEqual([true, false])
   }
 })
 
@@ -154,18 +237,18 @@ test('the menu closes a moment after the pointer has left it', async ($, on) => 
   await $.session.start(START)
   await pressButton($)
   const beside = await $.ui.mount(BESIDE)
-  const isOpen = async () => (await beside.find({ type: 'Client' })) !== undefined
+  const isOpen = async () => (await beside.find({ type: 'Client', key: 'themes' })) !== undefined
   // Never been there: it waits.
   await beside.advance(10_000)
   expect(await isOpen()).toBe(true)
   await beside.pointer({ type: 'move', ...onRow('moonlight') })
-  await beside.pointer({ type: 'leave', x: 2, y: 4 })
+  await beside.pointer({ type: 'leave', x: 2, y: 4, in: 'themes' })
   await beside.advance(1000)
   // Back in time.
-  await beside.pointer({ type: 'enter', x: 2, y: 4 })
+  await beside.pointer({ type: 'enter', x: 2, y: 4, in: 'themes' })
   await beside.advance(10_000)
   expect(await isOpen()).toBe(true)
-  await beside.pointer({ type: 'leave', x: 2, y: 4 })
+  await beside.pointer({ type: 'leave', x: 2, y: 4, in: 'themes' })
   await beside.advance(1600)
   expect(await isOpen()).toBe(false)
   await beside.unmount()
@@ -178,15 +261,11 @@ test('what others draw in the same places stays', async ($, on) => {
     return <Text>theirs</Text>
   })
   await $.session.start(START)
-  const texts = async (target: typeof FOOTER | typeof BESIDE | typeof HINT) => {
+  for (const target of [{ ...BESIDE, plugin: 'lagoon' }, HINT]) {
     const ui = await $.ui.mount(target)
-    const found = (await ui.findAll({ type: 'Text' })).map(text => text.text)
+    expect((await ui.findAll({ type: 'Text' })).map(text => text.text)).toEqual(['theirs'])
     await ui.unmount()
-    return found
   }
-  expect(await texts(FOOTER)).toEqual(['theirs', '\u00a0\u00a0\u00a0Sakura\u00a0\u00a0\u00a0'])
-  expect(await texts(BESIDE)).toEqual(['theirs'])
-  expect(await texts(HINT)).toEqual(['theirs'])
 })
 
 test('a terminal gets no picker, since it draws no theme', async ($, on) => {
@@ -197,9 +276,6 @@ test('a terminal gets no picker, since it draws no theme', async ($, on) => {
   })
   await $.session.start(START)
   await pressButton($)
-  const footer = await $.ui.mount({ ...FOOTER, surface: 'terminal' })
-  expect(await footer.find({ type: 'Button' })).toBeUndefined()
-  await footer.unmount()
   const beside = await $.ui.mount({ ...BESIDE, surface: 'terminal' })
   expect(await beside.find({ type: 'Client' })).toBeUndefined()
   await beside.unmount()

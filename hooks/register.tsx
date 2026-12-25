@@ -2,9 +2,10 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { LookId } from '../types'
+import { PRESS } from './button'
 import { changeTo, lookOn, sceneOn, wear } from './change'
 import { isLookId, LOOK_IDS, LOOKS } from './looks'
-import { CLOSE } from './menu'
+import { CLOSE, fit, narrowest } from './menu'
 import { MAPLE } from './leaves-still'
 import { NIGHT } from './night'
 import { VAULT } from './ooze-still'
@@ -28,9 +29,6 @@ const NAMES = LOOK_IDS.map(id => LOOKS[id].name).join(', ')
 
 /** Whether the menu of themes is open. */
 const isMenuOpen = atom({ plugin: 'sakura', key: 'isMenuOpen' } as const, false)
-
-/** Room at both ends of the button's name. The app takes no padding there, but it keeps these spaces. */
-const ROOM = '\u00a0\u00a0\u00a0'
 
 /** How often a session looks whether a theme was picked in another one. */
 const FOLLOW_MS = 3000
@@ -129,44 +127,73 @@ export const register: Register = on => {
   })
 
   // ── The picker, made like the model's ──
-  // A button that says which theme is on, beside the model's own.
-  on('ui.render', { component: 'SessionMode', surface: 'desktop' }, async ($, e, next) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const { name } = LOOKS[await lookOn($)]
+  // A button that says which theme is on, in the free room right of the message box and level with the
+  // model's own. Not in the row the model's is in: there the app squeezes the button of a mod into 14
+  // pixels, which cuts its letters.
+  on('ui.render', { component: 'BesidePrompt', surface: 'desktop' }, async ($, e) => {
+    const { Box, Client } = $.ui.resolve(e)
+    const { maxColumns, floatColumns, floatRows } = e.props
+    const current = await lookOn($)
+    const isOpen = await read($, isMenuOpen)
+    const rows = LOOK_IDS.map(id => ({ id, name: LOOKS[id].name, about: LOOKS[id].about, isOn: id === current }))
+    // Judged by the longest name, so that a pick never moves the button.
+    const isBeside = maxColumns >= narrowest(rows)
+    const button = (
+      <Client key="theme" module="./button.tsx" props={{ name: LOOKS[current].name, isOpen, isOverText: !isBeside }} />
+    )
+    // Above the box, two lines go to the button, and some columns to the margin at the right.
+    const room = isBeside
+      ? { lines: floatRows, columns: maxColumns }
+      : { lines: floatRows - 2, columns: floatColumns - 8 }
+    const layout = fit(rows, room)
+    const menu = (
+      <Box
+        paddingX={0.6}
+        paddingY={0.3}
+        backgroundColor="composerSidebarBackground"
+        borderStyle="round"
+        borderColor="promptBorder"
+      >
+        <Client key="themes" module="./menu.tsx" props={{ rows, layout }} />
+      </Box>
+    )
+    // The app moves a floating box by whole cells only, so the small gaps are padding.
+    if (isBeside) {
+      // Right above the button. Where so many names need more columns than there are, above the box too.
+      const place =
+        layout.wide <= maxColumns
+          ? ({ left: 0, bottom: 1, paddingLeft: 0.5, paddingBottom: 0.75 } as const)
+          : ({ right: 0, anchor: 'above', paddingRight: 0.5, paddingBottom: 0.3 } as const)
+      return (
+        <Box>
+          {button}
+          {isOpen && (
+            <Box position="absolute" {...place}>
+              {menu}
+            </Box>
+          )}
+        </Box>
+      )
+    }
+    // With a pane open beside the chat there is no such room: it stands on the message box's top edge.
     return (
-      <Box>
-        {await next(e)}
-        <Button key="theme" label={`Theme: ${name}`} onPress={() => update($, isMenuOpen, isOpen => !isOpen)}>
-          <Text color="text">{`${ROOM}${name}${ROOM}`}</Text>
-        </Button>
+      <Box width={0}>
+        <Box position="absolute" anchor="above" right={3} paddingRight={0.4} paddingBottom={0.3}>
+          {button}
+        </Box>
+        {isOpen && (
+          <Box position="absolute" anchor="above" right={3} bottom={2} paddingRight={0.4} paddingBottom={0.4}>
+            {menu}
+          </Box>
+        )}
       </Box>
     )
   })
-
-  // Its menu floats over the conversation from a cell with no width, so opening it moves nothing.
-  on('ui.render', { component: 'BesidePrompt', surface: 'desktop' }, async ($, e, next) => {
-    if (!(await read($, isMenuOpen))) {
-      return next(e)
+  on('ui.message', { element: 'theme' }, async ($, e, next) => {
+    if (e.data === PRESS) {
+      await update($, isMenuOpen, isOpen => !isOpen)
     }
-    const { Box, Client } = $.ui.resolve(e)
-    const current = await lookOn($)
-    const rows = LOOK_IDS.map(id => ({ id, name: LOOKS[id].name, about: LOOKS[id].about, isOn: id === current }))
-    return (
-      <Box width={0}>
-        {/* The app moves a floating box by whole cells only, so the small gap below is padding. */}
-        <Box position="absolute" anchor="above" right={3} paddingRight={0.4} paddingBottom={0.3}>
-          <Box
-            paddingX={0.6}
-            paddingY={0.3}
-            backgroundColor="composerSidebarBackground"
-            borderStyle="round"
-            borderColor="promptBorder"
-          >
-            <Client key="themes" module="./menu.tsx" props={{ rows, lines: e.props.floatRows }} />
-          </Box>
-        </Box>
-      </Box>
-    )
+    return next(e)
   })
   on('ui.message', { element: 'themes' }, async ($, e, next) => {
     if (isLookId(e.data)) {

@@ -2,7 +2,7 @@ import type { On, ThemeSetArgs } from 'claude-code'
 import { mock } from 'claude-code/testing'
 import type { Engine, MockClock } from 'claude-code/testing'
 
-import { LOOK_IDS } from '../hooks/looks'
+import { LOOK_IDS, LOOKS } from '../hooks/looks'
 import { fit } from '../hooks/menu'
 
 /** What a test sees, and moves, of the world beneath the mod. */
@@ -44,23 +44,17 @@ export const START = { cwd: '/', surface: 'desktop', isInteractive: true } as co
 /** Longer than a change of theme takes. */
 export const CHANGED_MS = 5000
 
-/** Where the picker's button is: the row under the message box. */
-export const FOOTER = {
-  plugin: 'sakura',
-  surface: 'desktop',
-  component: 'SessionMode',
-  requestId: 'session-mode',
-  props: { modes: [] },
-} as const
-
-/** Where its menu floats from: beside the message box. */
+/** Where the picker is: right of the message box, with the room a window of 1512 pixels leaves there. */
 export const BESIDE = {
   plugin: 'sakura',
   surface: 'desktop',
   component: 'BesidePrompt',
   requestId: 'site:beside-prompt',
-  props: { maxColumns: 4, floatRows: 14, floatColumns: 100, isWorking: false, view: {} },
+  props: { maxColumns: 29, floatRows: 14, floatColumns: 160, isWorking: false, view: {} },
 } as const
+
+/** The same with a pane open beside the chat: no room there, so the picker floats above the message box. */
+export const SQUEEZED = { ...BESIDE, props: { ...BESIDE.props, maxColumns: 1, floatColumns: 76 } } as const
 
 export const HINT = {
   plugin: 'sakura',
@@ -78,17 +72,22 @@ export const BACKDROP = {
   props: { scene: 'night', plugin: 'sakura', glass: { blur: 0, tint: '#170f16', opacity: 0 }, overrideColorScheme: 'dark' },
 } as const
 
-/** Opens the menu of themes, or closes it. */
+/** What the menu says of each theme. */
+export const WORDS = LOOK_IDS.map(id => ({ name: LOOKS[id].name, about: LOOKS[id].about }))
+
+/** A press on the picker's button: it opens the menu of themes, or closes it. */
 export async function pressButton($: Engine): Promise<void> {
-  const footer = await $.ui.mount(FOOTER)
-  await footer.press({ key: 'theme' })
-  await footer.unmount()
+  const beside = await $.ui.mount(BESIDE)
+  await beside.pointer({ type: 'down', button: 'left', x: 2, y: 1, in: 'theme' })
+  await beside.pointer({ type: 'up', button: 'left', x: 2, y: 1, in: 'theme' })
+  await beside.unmount()
 }
 
 /** The middle of the row of a theme in the menu. */
 export const onRow = (id: string) => {
-  const y = (LOOK_IDS.findIndex(known => known === id) + 0.5) * fit(LOOK_IDS.length, BESIDE.props.floatRows).height
-  return { x: 2, y: Math.floor(y), fine: { x: 2.5, y } }
+  const { height } = fit(WORDS, { lines: BESIDE.props.floatRows, columns: BESIDE.props.maxColumns })
+  const y = (LOOK_IDS.findIndex(known => known === id) + 0.5) * height
+  return { x: 2, y: Math.floor(y), fine: { x: 2.5, y }, in: 'themes' }
 }
 
 /** Picks a theme the way a person does: the button, then a click on its row. */

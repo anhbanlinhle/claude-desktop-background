@@ -14,13 +14,15 @@ It is made for the Claude desktop app, and was tested with Claude Code 2.1.355 o
 
 ## Switch between the themes
 
-The name of the theme that is on is in the row at the foot of the message box, to the left of the model name. Click it to open a small menu of themes, then click the one you want. The menu floats above the message box and moves nothing. The check mark shows which one is on.
+The button with the name of the theme that is on stands to the right of the message box, level with the model name. Click it to open a small menu of themes, then click the one you want. The menu floats and moves nothing. The check mark shows which one is on.
+
+Where there is no room beside the message box, as in a small window or with a pane open next to the chat, the button floats just above the right corner of the box instead.
 
 The change takes about four seconds. The old scene melts into its plain background, the colors cross over, and the new scene rises out of its own.
 
-To close the menu without a pick, move the pointer off it, click the name again, click the background, or start to type.
+To close the menu without a pick, move the pointer off it, click the button again, click the background, or start to type.
 
-You can also type `/switch-theme` to go to the next theme, or `/switch-theme moonlight` to go to a certain one.
+From the keyboard, type `/switch-theme` to go to the next theme, or `/switch-theme moonlight` to go to a certain one. The button and its menu work with the mouse only.
 
 Your choice is kept for new sessions and after a restart. Other sessions you have open change within a few seconds.
 
@@ -48,8 +50,9 @@ This repository is private, so you need two things first: an invitation to it on
 
 ## What is inside
 
-- `hooks/register.tsx` puts the theme on, draws the picker's button and puts the scene behind the app.
-- `hooks/menu.tsx` is the menu of themes. The app lets it be 14 lines high at most and cuts off the rest, so `fit` there makes the rows lower as themes are added. From ten themes on, the menu shows names only, in columns.
+- `hooks/register.tsx` puts the theme on, finds the picker its place and puts the scene behind the app.
+- `hooks/button.tsx` is the picker's button. It is not in the row with the model name because the app makes the button of a mod 14 pixels high there and cuts off its letters.
+- `hooks/menu.tsx` is the menu of themes. The app lets it be 14 lines high at most and cuts off the rest, so `fit` there makes the rows lower as themes are added, and leaves out the words beside the names where the room is narrow. From ten themes on, the menu shows the names in columns.
 - `hooks/looks.ts` holds the themes: names, colors and the shape of your messages.
 - `hooks/change.ts` goes from one theme to another, and `hooks/blend.ts` works out the colors in between.
 - `hooks/petals.ts` is Sakura's live scene: the branch, the flowers and the falling petals.

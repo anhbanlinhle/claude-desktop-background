@@ -2,30 +2,18 @@ import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
 import { LOOK_IDS, LOOKS } from '../hooks/looks'
-import { BACKDROP, BAND, CHANGED_MS, FOOTER, HINT, stage, START } from './stage'
+import { BACKDROP, BESIDE, CHANGED_MS, FOOTER, HINT, onRow, pick, pressButton, stage, START } from './stage'
 
-/** What the picker's button says, and what the rows of its list are called while that is open. */
-async function picker($: Engine): Promise<{ button: string | undefined; rows: unknown[] }> {
+/** What the picker's button says, and which themes its menu names while that is open. */
+async function picker($: Engine): Promise<{ button: string | undefined; rows: string[] }> {
   const footer = await $.ui.mount(FOOTER)
-  const button = (await footer.find({ key: 'theme' }))?.text
+  const button = (await footer.find({ key: 'theme' }))?.text.trim()
   await footer.unmount()
-  const band = await $.ui.mount(BAND)
-  const rows = (await band.findAll({ type: 'Button' })).map(row => row.props.label)
-  await band.unmount()
-  return { button, rows }
-}
-
-async function pressButton($: Engine): Promise<void> {
-  const footer = await $.ui.mount(FOOTER)
-  await footer.press({ key: 'theme' })
-  await footer.unmount()
-}
-
-async function pick($: Engine, id: string): Promise<void> {
-  await pressButton($)
-  const band = await $.ui.mount(BAND)
-  await band.press({ key: id })
-  await band.unmount()
+  const beside = await $.ui.mount(BESIDE)
+  const isOpen = (await beside.find({ type: 'Client' })) !== undefined
+  const texts = isOpen ? (await beside.findAll({ type: 'Text', in: 'themes' })).map(text => text.text) : []
+  await beside.unmount()
+  return { button, rows: texts.filter(text => NAMES.includes(text)) }
 }
 
 const NAMES = LOOK_IDS.map(id => LOOKS[id].name)
@@ -53,25 +41,41 @@ test('a saved name that means nothing here gives Sakura', async ($, on) => {
   expect(painted.map(theme => theme.colors)).toEqual([LOOKS.sakura.theme.colors])
 })
 
-test('the button opens a list of every theme, with the one that is on marked', async ($, on) => {
+test('the button opens a menu of every theme, with the one that is on marked', async ($, on) => {
   stage(on)
   await $.session.start(START)
   await pressButton($)
+  expect((await picker($)).rows).toEqual(NAMES)
 
-  const band = await $.ui.mount(BAND)
-  const rows = await band.findAll({ type: 'Button' })
-  expect(rows.map(row => row.key)).toEqual([...LOOK_IDS])
-  expect(rows.map(row => row.text.includes('✓'))).toEqual(LOOK_IDS.map(id => id === 'sakura'))
-  for (const [i, id] of LOOK_IDS.entries()) {
-    expect(rows[i]?.text).toContain(LOOKS[id].name)
-    expect(rows[i]?.text).toContain(LOOKS[id].about)
-  }
-  await band.unmount()
-  // A screen reader hears the name, and which one is on.
-  expect((await picker($)).rows).toEqual(['Sakura, on', ...NAMES.slice(1)])
+  const beside = await $.ui.mount(BESIDE)
+  const texts = (await beside.findAll({ type: 'Text', in: 'themes' })).map(text => text.text)
+  expect(texts).toEqual(LOOK_IDS.flatMap(id => [LOOKS[id].name, LOOKS[id].about, id === 'sakura' ? '✓' : ' ']))
+  await beside.unmount()
 })
 
-test('a pick shows its name at once, closes the list and is saved', async ($, on) => {
+test('the row under the pointer lights up, and with none there the theme that is on', async ($, on) => {
+  stage(on)
+  await $.session.start(START)
+  await pressButton($)
+  const beside = await $.ui.mount(BESIDE)
+  const lit = async () => {
+    const rows = (await beside.findAll({ type: 'Box', in: 'themes' })).filter(box => box.key !== undefined)
+    return rows.filter(row => String(row.props.backgroundColor).startsWith('rgba')).map(row => row.key)
+  }
+  expect(await lit()).toEqual(['sakura'])
+  // The app doesn't say where the pointer comes in, so that alone lights nothing else.
+  await beside.pointer({ type: 'enter', x: 0, y: 8 })
+  expect(await lit()).toEqual(['sakura'])
+  for (const id of LOOK_IDS) {
+    await beside.pointer({ type: 'move', ...onRow(id) })
+    expect(await lit()).toEqual([id])
+  }
+  await beside.pointer({ type: 'leave', x: 0, y: 0 })
+  expect(await lit()).toEqual(['sakura'])
+  await beside.unmount()
+})
+
+test('a pick shows its name at once, closes the menu and is saved', async ($, on) => {
   const { saved } = stage(on)
   await $.session.start(START)
   await pick($, 'moonlight')
@@ -79,15 +83,15 @@ test('a pick shows its name at once, closes the list and is saved', async ($, on
   expect(saved).toEqual({ look: 'moonlight' })
 })
 
-test('the list closes when the person turns to something else', async ($, on) => {
+test('the menu closes when the person turns to something else', async ($, on) => {
   const { clock } = stage(on)
   await $.session.start(START)
   const isOpen = async () => {
     await clock.advance(1)
     return (await picker($)).rows.length > 0
   }
-  const draw = async (target: typeof BAND | typeof HINT, props: object) => {
-    const ui = await $.ui.mount({ ...target, props: { ...target.props, ...props } } as typeof BAND)
+  const draw = async (props: object) => {
+    const ui = await $.ui.mount({ ...HINT, props: { ...HINT.props, ...props } })
     await ui.unmount()
   }
 
@@ -96,25 +100,40 @@ test('the list closes when the person turns to something else', async ($, on) =>
   await pressButton($)
   expect(await isOpen()).toBe(false)
 
-  // The keyboard goes to the list, then away from it.
-  await pressButton($)
-  await draw(BAND, { isFocused: true })
-  await draw(BAND, { isFocused: true })
-  await draw(BAND, {})
-  expect(await isOpen()).toBe(false)
-
   // A drawing of the same line closes nothing; the start of a message does, and so does its end.
-  await draw(HINT, {})
+  await draw({})
   await pressButton($)
-  await draw(HINT, { isWorking: true })
+  await draw({ isWorking: true })
   expect(await isOpen()).toBe(true)
-  await draw(HINT, { isDraft: true })
+  await draw({ isDraft: true })
   expect(await isOpen()).toBe(false)
   await pressButton($)
-  await draw(HINT, { isDraft: true })
+  await draw({ isDraft: true })
   expect(await isOpen()).toBe(true)
-  await draw(HINT, {})
+  await draw({})
   expect(await isOpen()).toBe(false)
+})
+
+test('the menu closes a moment after the pointer has left it', async ($, on) => {
+  stage(on)
+  await $.session.start(START)
+  await pressButton($)
+  const beside = await $.ui.mount(BESIDE)
+  const isOpen = async () => (await beside.find({ type: 'Client' })) !== undefined
+  // Never been there: it waits.
+  await beside.advance(10_000)
+  expect(await isOpen()).toBe(true)
+  await beside.pointer({ type: 'move', ...onRow('moonlight') })
+  await beside.pointer({ type: 'leave', x: 2, y: 4 })
+  await beside.advance(1000)
+  // Back in time.
+  await beside.pointer({ type: 'enter', x: 2, y: 4 })
+  await beside.advance(10_000)
+  expect(await isOpen()).toBe(true)
+  await beside.pointer({ type: 'leave', x: 2, y: 4 })
+  await beside.advance(1600)
+  expect(await isOpen()).toBe(false)
+  await beside.unmount()
 })
 
 test('what others draw in the same places stays', async ($, on) => {
@@ -124,19 +143,15 @@ test('what others draw in the same places stays', async ($, on) => {
     return <Text>theirs</Text>
   })
   await $.session.start(START)
-  const texts = async (target: typeof FOOTER | typeof BAND | typeof HINT, props = {}) => {
-    const ui = await $.ui.mount({ ...target, props: { ...target.props, ...props } } as typeof BAND)
+  const texts = async (target: typeof FOOTER | typeof BESIDE | typeof HINT) => {
+    const ui = await $.ui.mount(target)
     const found = (await ui.findAll({ type: 'Text' })).map(text => text.text)
     await ui.unmount()
     return found
   }
-  expect(await texts(FOOTER)).toEqual(['theirs', 'Sakura'])
-  expect(await texts(BAND)).toEqual(['theirs'])
+  expect(await texts(FOOTER)).toEqual(['theirs', '\u00a0\u00a0\u00a0Sakura\u00a0\u00a0\u00a0'])
+  expect(await texts(BESIDE)).toEqual(['theirs'])
   expect(await texts(HINT)).toEqual(['theirs'])
-  // A question above the message box goes before the list.
-  await pressButton($)
-  expect(await texts(BAND, { hasSurvey: true })).toEqual(['theirs'])
-  expect(await texts(BAND)).toContain('Moonlight')
 })
 
 test('a terminal gets no picker, since it draws no theme', async ($, on) => {
@@ -150,9 +165,9 @@ test('a terminal gets no picker, since it draws no theme', async ($, on) => {
   const footer = await $.ui.mount({ ...FOOTER, surface: 'terminal' })
   expect(await footer.find({ type: 'Button' })).toBeUndefined()
   await footer.unmount()
-  const band = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  expect(await band.find({ type: 'Button' })).toBeUndefined()
-  await band.unmount()
+  const beside = await $.ui.mount({ ...BESIDE, surface: 'terminal' })
+  expect(await beside.find({ type: 'Client' })).toBeUndefined()
+  await beside.unmount()
 })
 
 test('a session follows a pick made in another one, once', async ($, on) => {

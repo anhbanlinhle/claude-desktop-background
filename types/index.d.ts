@@ -11,8 +11,8 @@ declare module 'claude-code' {
        * the next one. Rising, it starts from there and brings its own in.
        */
       scene: { look: LookId; isAwake: boolean; isRising: boolean }
-      /** Whether the list of themes is open above the message box. */
-      isListed: boolean
+      /** Whether the menu of themes is open. */
+      isMenuOpen: boolean
     }
   }
 }

@@ -2,17 +2,7 @@ import type { Engine } from 'claude-code/testing'
 import { expect, test } from 'claude-code/testing'
 
 import { LOOKS } from '../hooks/looks'
-import { BACKDROP, BAND, CHANGED_MS, FOOTER, stage, START } from './stage'
-
-/** Picks a theme the way a person does: the button, then a row of the list. */
-async function pick($: Engine, id: string): Promise<void> {
-  const footer = await $.ui.mount(FOOTER)
-  await footer.press({ key: 'theme' })
-  await footer.unmount()
-  const band = await $.ui.mount(BAND)
-  await band.press({ key: id })
-  await band.unmount()
-}
+import { BACKDROP, CHANGED_MS, pick, stage, START } from './stage'
 
 /** The scene behind the app: plainly there, melting away, or rising out of its night. */
 async function sceneOf($: Engine): Promise<string> {

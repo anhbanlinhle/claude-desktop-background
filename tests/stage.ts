@@ -1,6 +1,8 @@
 import type { On, ThemeSetArgs } from 'claude-code'
 import { mock } from 'claude-code/testing'
-import type { MockClock } from 'claude-code/testing'
+import type { Engine, MockClock } from 'claude-code/testing'
+
+import { LOOK_IDS } from '../hooks/looks'
 
 /** What a test sees, and moves, of the world beneath the mod. */
 export type Stage = {
@@ -50,22 +52,13 @@ export const FOOTER = {
   props: { modes: [] },
 } as const
 
-/** Where its list opens: above the message box. */
-export const BAND = {
+/** Where its menu floats from: beside the message box. */
+export const BESIDE = {
   plugin: 'sakura',
   surface: 'desktop',
-  component: 'AbovePrompt',
-  requestId: 'above-prompt',
-  props: {
-    hasSurvey: false,
-    isCollapsed: false,
-    isFocused: false,
-    isWorking: false,
-    maxRows: 20,
-    bodyColumns: 100,
-    scroll: { offset: 0, bodyRows: 20 },
-    view: {},
-  },
+  component: 'BesidePrompt',
+  requestId: 'site:beside-prompt',
+  props: { maxColumns: 4, floatRows: 14, floatColumns: 100, isWorking: false, view: {} },
 } as const
 
 export const HINT = {
@@ -83,3 +76,25 @@ export const BACKDROP = {
   requestId: 'backdrop',
   props: { scene: 'night', plugin: 'sakura', glass: { blur: 0, tint: '#170f16', opacity: 0 }, overrideColorScheme: 'dark' },
 } as const
+
+/** Opens the menu of themes, or closes it. */
+export async function pressButton($: Engine): Promise<void> {
+  const footer = await $.ui.mount(FOOTER)
+  await footer.press({ key: 'theme' })
+  await footer.unmount()
+}
+
+/** The middle of the row of a theme in the menu. */
+export const onRow = (id: string) => {
+  const y = (LOOK_IDS.findIndex(known => known === id) + 0.5) * 2.9
+  return { x: 2, y: Math.floor(y), fine: { x: 2.5, y } }
+}
+
+/** Picks a theme the way a person does: the button, then a click on its row. */
+export async function pick($: Engine, id: string): Promise<void> {
+  await pressButton($)
+  const beside = await $.ui.mount(BESIDE)
+  await beside.pointer({ type: 'down', button: 'left', ...onRow(id) })
+  await beside.pointer({ type: 'up', button: 'left', ...onRow(id) })
+  await beside.unmount()
+}

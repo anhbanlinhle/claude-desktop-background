@@ -12,11 +12,11 @@ It is made for the Claude desktop app, and was tested with Claude Code 2.1.355 o
 
 ## Switch between the themes
 
-The name of the theme that is on is in the row at the foot of the message box, to the left of the model name. Click it to open the list of themes, then click the one you want. The check mark shows which one is on.
+The name of the theme that is on is in the row at the foot of the message box, to the left of the model name. Click it to open a small menu of themes, then click the one you want. The menu floats above the message box and moves nothing. The check mark shows which one is on.
 
 The change takes about four seconds. The old scene melts into its night sky, the colors cross over, and the new scene rises out of its own.
 
-To close the list without a pick, click the name again, click the background, or start to type.
+To close the menu without a pick, move the pointer off it, click the name again, click the background, or start to type.
 
 You can also type `/switch-theme` to go to the next theme, or `/switch-theme moonlight` to go to a certain one.
 
@@ -46,7 +46,8 @@ This repository is private, so you need two things first: an invitation to it on
 
 ## What is inside
 
-- `hooks/register.tsx` puts the theme on, draws the picker and puts the scene behind the app.
+- `hooks/register.tsx` puts the theme on, draws the picker's button and puts the scene behind the app.
+- `hooks/menu.tsx` is the menu of themes.
 - `hooks/looks.ts` holds the themes: names, colors and the shape of your messages.
 - `hooks/change.ts` goes from one theme to another, and `hooks/blend.ts` works out the colors in between.
 - `hooks/petals.ts` is Sakura's live scene: the branch, the flowers and the falling petals.

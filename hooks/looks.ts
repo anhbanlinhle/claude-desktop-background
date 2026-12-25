@@ -142,7 +142,7 @@ const nightOver = (tint: string): ThemeSetArgs['backdrop'] => ({ scene: 'night',
 export const LOOKS: Readonly<Record<LookId, Look>> = {
   sakura: {
     name: 'Sakura',
-    about: 'Cherry blossoms and falling petals',
+    about: 'Falling petals',
     theme: {
       overrideColorScheme: 'dark',
       backdrop: nightOver('#170f16'),
@@ -165,7 +165,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
   },
   moonlight: {
     name: 'Moonlight',
-    about: 'Rain and lightning under a big moon',
+    about: 'Rain and lightning',
     theme: {
       overrideColorScheme: 'dark',
       backdrop: nightOver('#120e1f'),
@@ -188,7 +188,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
   },
   snowfall: {
     name: 'Snowfall',
-    about: 'Snow and frost under drifting clouds',
+    about: 'Frost and snow',
     theme: {
       overrideColorScheme: 'dark',
       backdrop: nightOver('#0b121d'),

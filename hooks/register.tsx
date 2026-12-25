@@ -4,6 +4,7 @@ import type { EngineInterface, Register } from 'claude-code'
 import type { LookId } from '../types'
 import { changeTo, lookOn, sceneOn, wear } from './change'
 import { isLookId, LOOK_IDS, LOOKS } from './looks'
+import { CLOSE } from './menu'
 import { NIGHT } from './night'
 import { RAIN } from './rain-still'
 import { SNOW, SNOW_AT_REST } from './snow-still'
@@ -21,8 +22,11 @@ const RAIN_AT_REST = atRest(RAIN)
 
 const NAMES = LOOK_IDS.map(id => LOOKS[id].name).join(', ')
 
-/** Whether the list of themes is open above the message box. */
-const isListed = atom({ plugin: 'sakura', key: 'isListed' } as const, false)
+/** Whether the menu of themes is open. */
+const isMenuOpen = atom({ plugin: 'sakura', key: 'isMenuOpen' } as const, false)
+
+/** Room at both ends of the button's name. The app takes no padding there, but it keeps these spaces. */
+const ROOM = '\u00a0\u00a0\u00a0'
 
 /** How often a session looks whether a theme was picked in another one. */
 const FOLLOW_MS = 3000
@@ -65,15 +69,15 @@ async function follow($: EngineInterface): Promise<void> {
   }
 }
 
-async function closeList($: EngineInterface): Promise<void> {
-  if (await read($, isListed)) {
-    await update($, isListed, () => false)
+async function closeMenu($: EngineInterface): Promise<void> {
+  if (await read($, isMenuOpen)) {
+    await update($, isMenuOpen, () => false)
   }
 }
 
 /** The same from a hook that draws, which may not change anything itself. */
-function closeListSoon($: EngineInterface): void {
-  $.clock.after(0, () => closeList($))
+function closeMenuSoon($: EngineInterface): void {
+  $.clock.after(0, () => closeMenu($))
 }
 
 export const register: Register = on => {
@@ -128,80 +132,57 @@ export const register: Register = on => {
     return (
       <Box>
         {await next(e)}
-        <Button key="theme" label={`Theme: ${name}`} onPress={() => update($, isListed, isOpen => !isOpen)}>
-          <Text color="text">{name}</Text>
+        <Button key="theme" label={`Theme: ${name}`} onPress={() => update($, isMenuOpen, isOpen => !isOpen)}>
+          <Text color="text">{`${ROOM}${name}${ROOM}`}</Text>
         </Button>
       </Box>
     )
   })
 
-  // Its list. The app lets a mod draw no small menu that floats, so it opens above the message box.
-  let hadKeyboard = false
-  on('ui.render', { component: 'AbovePrompt', surface: 'desktop' }, async ($, e, next) => {
-    const hasKeyboard = e.props.isFocused === true
-    if (hadKeyboard && !hasKeyboard) {
-      closeListSoon($)
-    }
-    hadKeyboard = hasKeyboard
-    if (e.props.hasSurvey || !(await read($, isListed))) {
+  // Its menu floats over the conversation from a cell with no width, so opening it moves nothing.
+  on('ui.render', { component: 'BesidePrompt', surface: 'desktop' }, async ($, e, next) => {
+    if (!(await read($, isMenuOpen))) {
       return next(e)
     }
-
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const { Box, Client } = $.ui.resolve(e)
     const current = await lookOn($)
+    const rows = LOOK_IDS.map(id => ({ id, name: LOOKS[id].name, about: LOOKS[id].about, isOn: id === current }))
     return (
-      <Box>
-        {/* Reaches over the see-through card the app puts here, so no petal shows behind a name. */}
-        <Box
-          flexGrow={1}
-          flexDirection="column"
-          marginX={-1.43}
-          marginY={-1.4}
-          padding="xs"
-          backgroundColor="composerSidebarBackground"
-          borderStyle="round"
-        >
-          {LOOK_IDS.map(id => {
-            const { name, about } = LOOKS[id]
-            const isOn = id === current
-            return (
-              <Button
-                key={id}
-                plain
-                autoFocus={isOn ? true : undefined}
-                label={isOn ? `${name}, on` : name}
-                onPress={() => Promise.all([closeList($), pick($, id)])}
-              >
-                <Box justifyContent="space-between" alignItems="center" paddingX={1.2} paddingY={0.45}>
-                  <Box flexDirection="column">
-                    <Text>{name}</Text>
-                    <Text size="footnote" color="subtle">
-                      {about}
-                    </Text>
-                  </Box>
-                  <Text size="title" color="suggestion">
-                    {isOn ? '✓' : ''}
-                  </Text>
-                </Box>
-              </Button>
-            )
-          })}
+      <Box width={0}>
+        {/* The app moves a floating box by whole cells only, so the small gap below is padding. */}
+        <Box position="absolute" anchor="above" right={3} paddingRight={0.4} paddingBottom={0.3}>
+          <Box
+            paddingX={0.6}
+            paddingY={0.3}
+            backgroundColor="composerSidebarBackground"
+            borderStyle="round"
+            borderColor="promptBorder"
+          >
+            <Client key="themes" module="./menu.tsx" props={{ rows }} />
+          </Box>
         </Box>
-        {/* The app takes away the margins of a box that is alone here. */}
-        <Box />
       </Box>
     )
   })
+  on('ui.message', { element: 'themes' }, async ($, e, next) => {
+    if (isLookId(e.data)) {
+      await Promise.all([closeMenu($), pick($, e.data)])
+    } else if (e.data === CLOSE) {
+      await closeMenu($)
+    }
+    return next(e)
+  })
 
-  // It closes on a pick, and as a menu does when you turn to something else: click beside it, or type.
+  // It closes on a pick, and as a menu does when you turn to something else: leave it, click the
+  // background, or type.
   on('ui.pointer', async ($, e, next) => {
-    await closeList($)
+    await closeMenu($)
     return next(e)
   })
   let hadDraft: boolean | undefined
   on('ui.render', { component: 'PromptHint', surface: 'desktop' }, ($, e, next) => {
     if (hadDraft !== undefined && hadDraft !== e.props.isDraft) {
-      closeListSoon($)
+      closeMenuSoon($)
     }
     hadDraft = e.props.isDraft
     return next(e)

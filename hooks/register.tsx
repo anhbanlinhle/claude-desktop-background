@@ -162,7 +162,7 @@ export const register: Register = on => {
       // Right above the button. Where so many names need more columns than there are, above the box too.
       const place =
         layout.wide <= maxColumns
-          ? ({ left: 0, bottom: 1, paddingLeft: 0.5, paddingBottom: 0.75 } as const)
+          ? ({ left: 0, bottom: 1, paddingLeft: Math.min(0.5, maxColumns - layout.wide), paddingBottom: 0.75 } as const)
           : ({ right: 0, anchor: 'above', paddingRight: 0.5, paddingBottom: 0.3 } as const)
       return (
         <Box>
@@ -263,7 +263,7 @@ export const register: Register = on => {
           <Shader module="./leaves.ts" values={values}>
             <Svg
               source={isDesktop ? MAPLE_AT_REST : MAPLE}
-              alt="A maple branch in a misty autumn wood, its red and orange leaves falling"
+              alt="A maple shedding red and orange leaves in a wood at sunset, an owl on a limb and a lit pumpkin on the ground"
               isInteractive
             />
           </Shader>

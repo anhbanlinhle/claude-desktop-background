@@ -133,41 +133,42 @@ const ice = makeColors({
   },
 })
 
-// Autumn: brown-black surfaces like wet bark, and the orange of a lit maple leaf for what you act on.
+// Autumn: surfaces like embers that have nearly gone out, and the full orange of a pumpkin for what
+// you act on. Orange that is only darkened is brown, so what is dark leans to red instead.
 const ember = makeColors({
   label: 'Autumn',
   only: 'dark',
   roles: {
     accent: {
-      seed: '#f0a062',
+      seed: '#ff8f3f',
       fillShade: 400,
-      stops: { 100: '#fde4cd', 250: '#ea9a5b', 300: '#f3a76d', 400: '#c8713a', 450: '#b3612e', 600: '#743c1a' },
+      stops: { 100: '#ffe2ca', 250: '#ff8a38', 300: '#ff9f57', 400: '#d9641c', 450: '#c25413', 600: '#7f3808' },
     },
-    danger: { seed: '#e8604a', fillShade: 300 },
-    success: { seed: '#9ab36c', fillShade: 300 },
-    warning: '#e0bd5e',
-    pro: '#c9a0dc',
+    danger: { seed: '#f0604c', fillShade: 300 },
+    success: { seed: '#a6b866', fillShade: 300 },
+    warning: '#f2c14e',
+    pro: '#d3a0dc',
   },
   dark: {
     gray: {
       anchors: {
-        'surface-0': '#17100b',
-        'surface-1': '#201710',
-        'surface-2': '#281d15',
-        'surface-3': '#31241a',
-        'text-primary': '#fbeee2',
-        'text-secondary': '#dcc6b3',
-        'text-muted': '#b7a08c',
+        'surface-0': '#180907',
+        'surface-1': '#260e09',
+        'surface-2': '#2e120b',
+        'surface-3': '#391b12',
+        'text-primary': '#fff0e3',
+        'text-secondary': '#f4cdac',
+        'text-muted': '#dfa780',
       },
     },
     git: {
-      added: '#a5cc7e',
+      added: '#b3cc74',
       removed: '#ff8a80',
-      modified: '#ecc96c',
-      merged: '#c9aef2',
-      closed: '#f58fa2',
-      conflicting: '#f5a56e',
-      draft: '#bfae9f',
+      modified: '#f5cb5c',
+      merged: '#d0aef0',
+      closed: '#fb8fa0',
+      conflicting: '#ffa65e',
+      draft: '#c9ac98',
     },
   },
 })
@@ -290,13 +291,13 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
   },
   autumn: {
     name: 'Autumn',
-    about: 'Falling leaves',
+    about: 'Pumpkin sunset',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#17100b'),
+      backdrop: nightOver('#1f0c07'),
       colors: {
         ...ember.theme,
-        inputs: { dark: { ...ember.theme.inputs.dark, 'bg-user-message': '#43260f', 'text-user-message': '#fdf1e6' } },
+        inputs: { dark: { ...ember.theme.inputs.dark, 'bg-user-message': '#87380b', 'text-user-message': '#fff2e6' } },
       },
     },
     // Your own messages: a leaf, round but for the corners where its stalk and its tip are.

@@ -88,11 +88,8 @@ for (const id of LOOK_IDS) {
     // Desktop would redraw a moving one under the live scene for as long as that plays.
     const atRest = await stillOn('desktop')
     expect(MOTION.test(atRest)).toBe(false)
-    // Only the motion is gone: every shape is still there, and so is what fits it to the window. Of
-    // the snow there is less, as the live scene takes its frost from this picture.
-    const isSnow = (tag: string) => /^<circle [^>]*opacity=|^<use href="#k/.test(tag)
-    expect(shapes(atRest).filter(tag => !isSnow(tag))).toEqual(shapes(still).filter(tag => !isSnow(tag)))
-    expect(shapes(atRest).length === shapes(still).length).toBe(id !== 'snowfall')
+    // Only the motion is gone: every shape is still there, and so is what fits it to the window.
+    expect(shapes(atRest)).toEqual(shapes(still))
     expect(atRest.split('@media').length).toBe(still.split('@media').length)
   })
 
@@ -276,16 +273,40 @@ test('the sunflowers are whole without their motion, golden under a cool night',
   expect(sky.slice(-3).every(([red = 0, green = 0, blue = 0]) => red > green && green > 1.8 * blue)).toBe(true)
 })
 
-test('the live scene can tell the frost from all else in the picture it takes it from', () => {
-  const paint = SNOW_AT_REST.match(/<(?:linear|radial)Gradient id="(?:sky|halo|light|dark|dim)"[^]*?<\/(?:linear|radial)Gradient>/g) ?? []
-  const ice = SNOW_AT_REST.match(/class="frost"[^>]*stroke="(#\w{6})"/)?.[1] ?? ''
-  // What `drawn` in snow.ts works out from a color: 0 for the night and the clouds, 1 for ice.
-  const iceIn = (hex: string) => {
-    const [red = 0, , blue = 0] = [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255)
-    return red * 2.51 - blue * 0.882 + 0.0162
+test('snowfall: in a window of any size the still picture shows each part of the night once', () => {
+  const rules = SNOW_AT_REST.match(/<style>([^]*?)<\/style>/)?.[1] ?? ''
+  // What a window of this size does with a class: the last rule that holds there wins.
+  const isShown = (name: string, wide: number, high: number) => {
+    const holds = (condition: string) => {
+      const parts = condition.match(/^\((min|max)-(width|height|aspect-ratio):(\d+)(?:px)?(?:\/(\d+))?\)$/) ?? []
+      const [, bound, what, a = '0', b = '1'] = parts
+      const value = what === 'width' ? wide : what === 'height' ? high : wide / high
+      return bound === 'min' ? value >= Number(a) / Number(b) : value <= Number(a) / Number(b)
+    }
+    const inForce = [...rules.matchAll(/^(?:@media (.+?)\{(.*)\}|(\..*))$/gm)]
+      .filter(([, when]) => when === undefined || when.split(',').some(either => either.split(' and ').every(holds)))
+      .map(([, , conditional, always]) => conditional ?? always ?? '')
+      .join('')
+    const itsOwn = [...inForce.matchAll(/([^{}]+)\{display:(\w+)\}/g)].filter(([, names = '']) => names.split(',').includes(name))
+    return itsOwn.at(-1)?.[2] !== 'none'
   }
-  const others = paint.flatMap(gradient => gradient.match(/#\w{6}/g) ?? [])
-  expect(paint).toHaveLength(5)
-  expect(others.every(hex => Math.abs(iceIn(hex)) < 0.012)).toBe(true)
-  expect(Math.abs(iceIn(ice) - 1) < 0.02).toBe(true)
+  for (const size of ['1512x945', '1920x1080', '900x640', '1440x700', '1200x1200', '900x1600', '749x1000', '700x900', '390x844']) {
+    const [wide = 0, high = 0] = size.split('x').map(Number)
+    const [large, small, squeezed, cropped] = ['.n', '.z', '.w', '.h'].map(name => isShown(name, wide, high))
+    expect(large).toBe(wide > 749 && high > 736)
+    expect(small).toBe(!large)
+    expect(cropped).toBe(wide <= 700)
+    expect(squeezed).toBe(!cropped)
+  }
+})
+
+test('snowfall: the snow on phones falls without a jump, as each depth of it moves by one of its tiles', () => {
+  const tiles = [...SNOW.matchAll(/<pattern id="j(\d)"[^>]* height="(\d+)" patternTransform="skewX\((-?[\d.]+)\)"/g)]
+  expect(tiles).toHaveLength(3)
+  for (const [, depth, height, lean] of tiles) {
+    const falls = SNOW.split(`@keyframes s${depth}{0%{transform:translate(0,0)}100%{transform:translate(`)[1]
+    const [, across, down] = falls?.match(/^(-?\d+)px,(\d+)px\)/) ?? []
+    expect(down).toBe(height)
+    expect(Math.abs(Number(across) - Number(height) * Math.tan((Number(lean) * Math.PI) / 180)) < 0.5).toBe(true)
+  }
 })

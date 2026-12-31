@@ -348,7 +348,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
   },
   snowfall: {
     name: 'Snowfall',
-    about: 'Frost and snow',
+    about: 'Build a snowman',
     theme: {
       overrideColorScheme: 'dark',
       backdrop: nightOver('#0b121d'),

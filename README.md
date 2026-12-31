@@ -34,9 +34,9 @@ Your pointer carries a clear umbrella, and no rain falls under it. Flowers open 
 
 ### Snowfall
 
-<img src="pictures/snowfall.jpg" width="640" alt="Blue-black clouds, snow, and ferns of frost growing over the window from its corner">
+<img src="pictures/snowfall.jpg" width="640" alt="Northern lights over snowy mountains, a cabin with lit windows by a frozen pond, and a snowman in a hat and a red scarf under a lantern">
 
-Snow falls under moonlit clouds on a blue-black night, and frost grows over the window from the corner. Your pointer melts the frost, which freezes over again, and stirs the snow. A click throws up a puff of it.
+A winter night behind a window that freezes over. Northern lights hang over the mountains, smoke rises from a cabin by a frozen pond, and snow falls past a lantern on a big fir. Someone has begun a snowman there. Drag the loose ball on top, and coal, carrot, arms, scarf and hat fly to him: he comes alive, looks at your pointer, and does something else each time you click him. To build another one, press on open snow and drag: a ball grows as it rolls and leaves a track that slowly snows over. Your pointer melts the ferns of frost in the corner, a drag writes in them, and it all freezes over again. Click the fir, the lantern, the cabin or the sky, too. And watch who else is out tonight.
 
 ### Autumn
 
@@ -118,7 +118,7 @@ claude plugin marketplace remove claude-sakura
 - `hooks/petals.ts` is Sakura's live scene: the branch, the flowers and the falling petals.
 - `hooks/night.ts` is the still picture shown until that scene starts.
 - `hooks/rain.ts` is Moonlight's live scene, and `hooks/rain-still.ts` is its still picture. In the live scene, `BOOK` is one long list of numbers with the places and sizes of the leaves and flowers in it, `seatAt` says where the frog can sit, and `storm` decides when lightning comes: the line that sets `wait` says how many seconds until the next strike. The scene uses all 24 passes that Claude allows, so something new has to join one of them. Phones show the still picture, where three strikes take turns.
-- `hooks/snow.ts` is Snowfall's live scene, and `hooks/snow-still.ts` is its still picture. The live scene takes the frost from that picture by its color, so if you change the colors there, change `drawn` in `snow.ts` to match.
+- `hooks/snow.ts` is Snowfall's live scene, and `hooks/snow-still.ts` is its still picture. In the live scene, places are counted from the window's right edge and its foot: `STAGE` says where the first snowman stands, `LAMP` where the lantern hangs, and `HAT_LIES` where his hat lies. `mind` holds what everyone there remembers and does next, and its line that sets `again` says how many seconds until the next gust. The file is as long as Claude lets a scene be, 131,072 bytes, so to add something, take something else out. In the still picture, `FIT` keeps every part where the live scene has it, in a window of any size.
 - `hooks/leaves.ts` is Autumn's live scene, and `hooks/leaves-still.ts` is its still picture. In the live scene, `shade` turns a leaf's own number into its color, and the line that sets `next` says how many seconds until the next gust. Before you change a color: orange that is only darkened turns brown, so the dark parts lean to red instead. `glow` does that for the sky, `calm` for all that lies behind words, and the surfaces in `looks.ts` have at most half as much green as red.
 - `hooks/ooze.ts` is Radioactive's live scene, and `hooks/ooze-still.ts` is its still picture. In the live scene, `DRIP` says where sludge hangs and how far it stretches, `RIPEN` how many seconds pass from one drop to the next, and `surge` makes the leak worse for some seconds now and then.
 - `hooks/lava.ts` is Inferno's live scene, and `hooks/lava-still.ts` is its still picture. In the live scene, `LEDGE`, `LANDS` and `ledge` say where the lava falls, `EYE` is where the dragon lies, and `RUMBLES` how many seconds the mountain rumbles. The line that sets `next` there says how many seconds until it does so again, and `flown` when the bats come.

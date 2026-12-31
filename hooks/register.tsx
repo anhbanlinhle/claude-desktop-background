@@ -257,7 +257,7 @@ export const register: Register = on => {
           <Shader module="./snow.ts" values={values}>
             <Svg
               source={isDesktop ? SNOW_AT_REST : SNOW}
-              alt="Snow falling at night under moonlit clouds, frost growing over the window"
+              alt="Snow falling at night behind a frosted window: northern lights over mountains, a cabin by a frozen pond, and a half-built snowman under a lantern"
               isInteractive
             />
           </Shader>

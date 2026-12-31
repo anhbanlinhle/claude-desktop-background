@@ -2,7 +2,7 @@
 // lies far off is as wide as the window, the cabin stands beside the app's side panel, and the tall fir with the lantern and the
 // snowman at the right edge, all in the live scene's own measure. The rules in FIT keep it so in every window.
 const FIT = `
-.z,.h{display:none}.v{opacity:0}.r{transform:translate(960px,945px)}.l{transform:translate(0,945px)}.t{transform:translate(960px,0)}.i{transform:translate(262px)}
+.z,.h{display:none}.v,.q{opacity:0}.r{transform:translate(960px,945px)}.l{transform:translate(0,945px)}.t{transform:translate(960px,0)}.i{transform:translate(262px)}
 @media (max-width:1440px){.u{transform:translate(0,-9px)}.y{transform:matrix(1,0,0,.981,0,11)}}
 @media (max-width:1420px){.u{transform:translate(0,-20px)}.y{transform:matrix(1,0,0,.961,0,23)}}
 @media (max-width:1400px){.u{transform:translate(0,-33px)}.y{transform:matrix(1,0,0,.935,0,38)}}
@@ -52,10 +52,16 @@ const FIT = `
 @media (max-width:749px),(max-height:736px){.n{display:none}.z{display:inline}}
 @media (max-width:700px){.w{display:none}.h{display:inline}}
 @media (max-width:1340px){.v{opacity:.35}}
+@media (max-width:1340px) and (min-height:1000px){.v{opacity:.9}}
 @media (max-width:1100px){.v{opacity:.8}}
-@media (max-width:700px){.v{opacity:1}}`
+@media (max-width:700px){.v{opacity:1}}
+@media (max-width:1560px) and (min-height:1000px){.q{opacity:.6}}
+@media (max-width:1340px) and (max-height:999px){.q{opacity:.5}}
+@media (max-width:1100px){.q{opacity:.6}}
+@media (max-width:700px){.q{opacity:.35}}`
 
-const PICTURE = `<defs><linearGradient id="n" gradientUnits="userSpaceOnUse" x2="0" y2="612"><stop offset="0" stop-color="#0e1020"/><stop offset=".1" stop-color="#131024"/><stop offset=".25" stop-color="#180f29"/><stop offset=".42" stop-color="#121c31"/><stop offset=".62" stop-color="#113639"/><stop offset=".78" stop-color="#111827"/><stop offset="1" stop-color="#172537"/></linearGradient>
+const PICTURE = `<defs><linearGradient id="V" x1=".55" x2="1"><stop stop-color="#070d1a" stop-opacity="0"/><stop offset=".6" stop-color="#070d1a" stop-opacity=".5"/><stop offset=".78" stop-color="#070d1a" stop-opacity=".5"/><stop offset="1" stop-color="#070d1a" stop-opacity=".1"/></linearGradient>
+<linearGradient id="n" gradientUnits="userSpaceOnUse" x2="0" y2="612"><stop offset="0" stop-color="#0e1020"/><stop offset=".1" stop-color="#131024"/><stop offset=".25" stop-color="#180f29"/><stop offset=".42" stop-color="#121c31"/><stop offset=".62" stop-color="#113639"/><stop offset=".78" stop-color="#111827"/><stop offset="1" stop-color="#172537"/></linearGradient>
 <radialGradient id="a0s"><stop offset="0" stop-color="#0c0d1d"/><stop offset=".25" stop-color="#0c0d1d" stop-opacity=".74"/><stop offset=".5" stop-color="#0c0d1d" stop-opacity=".36"/><stop offset=".75" stop-color="#0c0d1d" stop-opacity=".09"/><stop offset="1" stop-color="#0c0d1d" stop-opacity="0"/></radialGradient>
 <radialGradient id="a0r" fy=".91"><stop offset="0" stop-color="#0c0d1d"/><stop offset=".25" stop-color="#0c0d1d" stop-opacity=".74"/><stop offset=".5" stop-color="#0c0d1d" stop-opacity=".36"/><stop offset=".75" stop-color="#0c0d1d" stop-opacity=".09"/><stop offset="1" stop-color="#0c0d1d" stop-opacity="0"/></radialGradient>
 <radialGradient id="a1s"><stop offset="0" stop-color="#3ddefc"/><stop offset=".25" stop-color="#3ddefc" stop-opacity=".74"/><stop offset=".5" stop-color="#3ddefc" stop-opacity=".36"/><stop offset=".75" stop-color="#3ddefc" stop-opacity=".09"/><stop offset="1" stop-color="#3ddefc" stop-opacity="0"/></radialGradient>
@@ -682,7 +688,7 @@ const PICTURE = `<defs><linearGradient id="n" gradientUnits="userSpaceOnUse" x2=
 <g class="s0"><rect x="-120" y="-700" width="400%" height="600%" fill="url(#j0)"/></g>
 <g class="s1"><rect x="-120" y="-820" width="400%" height="600%" fill="url(#j1)"/></g>
 <g class="s2"><rect x="-120" y="-900" width="400%" height="600%" fill="url(#j2)"/></g>
-<rect class="v" width="100%" height="100%" fill="#070d1a" fill-opacity=".4"/>`
+<rect class="v" width="100%" height="100%" fill="#070d1a" fill-opacity=".4"/><rect class="q" width="100%" height="100%" fill="url(#V)"/>`
 
 // Each depth of snow is a tile that comes back to itself after one fall.
 const MOVES = `

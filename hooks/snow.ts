@@ -1169,7 +1169,7 @@ const mind: Buffer = buffer({ size: [72, 3], float: 32, filter: 'nearest' }, p =
   // The glass was only tapped, not written on.
   const isTapped = held.x === THE_GLASS && down < 0.5 && length(vec2(hover - held.zw)) < 9 && held.z + (size.y - lift()) / scale() - held.w > 280
 
-  // In a narrow window only a small strip at the right is free of words.
+  // In a narrow window only a strip at the right is free of words.
   const strip = taken()
   const isTight = prompt().z > 0.01 && strip.x < 170
 
@@ -1296,12 +1296,12 @@ const mind: Buffer = buffer({ size: [72, 3], float: 32, filter: 'nearest' }, p =
             push += (gap.x < 0 ? -1 : 1) * deep * 9 * clamp(other.w / its.w - 0.55, 0, 1)
           }
         }
-        const isBehind = its.x > strip.x + r * 0.2 && its.x < strip.y - r * 0.2 && prompt().z > 0.01 && crowned(k) < 0.5
+        const isBehind = its.x > max(strip.x, 40) + r * 0.2 && its.x < strip.y - r * 0.2 && prompt().z > 0.01 && crowned(k) < 0.5
         const home = its.x < (strip.x + strip.y) * 0.5 ? -1 : 1
         const speed = (move.x + push * s * 9 + (isBehind && state.z > 1.2 ? home * 150 * s : 0)) * exp(-s * (isBehind ? 0.9 : 2.4))
-        // There it comes out in front of the others.
+        // There it comes out before the others.
         const deeper = (move.y + (isBehind && isTight ? clamp(16 - its.y, -40, 40) * 3 * s : 0)) * exp(-s * 3)
-        its = vec4(clamp(its.x + speed * s, 8, size.x / scale()), clamp(its.y + deeper * s, -50, crestAt(its.x) - 6), 0, its.w)
+        its = vec4(clamp(its.x + speed * s, r, size.x / scale()), clamp(its.y + deeper * s, -50, crestAt(its.x) - 6), 0, its.w)
         move = vec4(speed, deeper, 0, -1)
         // A mere pinch of snow falls apart.
         state.w = its.w < 8 && state.z > 0.15 ? BURSTS : 0

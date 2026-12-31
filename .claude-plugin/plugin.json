@@ -1,6 +1,6 @@
 {
   "name": "desktop-background",
-  "version": "0.15.0",
+  "version": "0.15.1",
   "description": "Live, interactive backgrounds for the Claude desktop app, each with dark colors to match. They move behind your conversation, answer your pointer and your clicks, and dim behind the words. Pick one beside the message box or with /switch-theme: Sakura (falling petals), Moonlight (a lake in the rain), Snowfall (a snowman to build), Autumn (falling leaves), Radioactive (glowing sludge), Inferno (lava and flames) or Sunflower (a field that turns to you).",
   "homepage": "https://github.com/anhbanlinhle/claude-desktop-background",
   "repository": "https://github.com/anhbanlinhle/claude-desktop-background",

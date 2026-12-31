@@ -69,8 +69,14 @@ export const BACKDROP = {
   surface: 'desktop',
   component: 'Backdrop',
   requestId: 'backdrop',
-  props: { scene: 'night', plugin: 'desktop-background', glass: { blur: 0, tint: '#170f16', opacity: 0 }, overrideColorScheme: 'dark' },
+  props: { scene: 'sakura', plugin: 'desktop-background', glass: { blur: 0, tint: '#170f16', opacity: 0 }, overrideColorScheme: 'dark' },
 } as const
+
+/** The name a theme gives its scene, by which the app asks for it. */
+export function nameOf(theme: ThemeSetArgs | undefined): string {
+  const backdrop = theme?.backdrop
+  return (typeof backdrop === 'object' ? backdrop.scene : undefined) ?? 'none'
+}
 
 /** What the menu says of each theme. */
 export const WORDS = LOOK_IDS.map(id => ({ name: LOOKS[id].name, about: LOOKS[id].about }))

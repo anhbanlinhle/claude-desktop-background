@@ -11,7 +11,7 @@ import { VAULT } from '../hooks/ooze-still'
 import { RAIN } from '../hooks/rain-still'
 import { SNOW, SNOW_AT_REST } from '../hooks/snow-still'
 import { MEADOW } from '../hooks/sunflowers-still'
-import { BACKDROP, stage, START } from './stage'
+import { BACKDROP, nameOf, stage, START } from './stage'
 
 const SCENES = {
   sakura: { file: 'hooks/petals.ts', still: NIGHT },
@@ -71,10 +71,10 @@ for (const id of LOOK_IDS) {
   })
 
   test(`${id}: its live scene plays over its own still one in both apps`, async ($, on) => {
-    stage(on, { look: id })
+    const { painted } = stage(on, { look: id })
     await $.session.start(START)
     const stillOn = async (surface: 'desktop' | 'mobile') => {
-      const ui = await $.ui.mount({ ...BACKDROP, surface })
+      const ui = await $.ui.mount({ ...BACKDROP, surface, props: { ...BACKDROP.props, scene: nameOf(painted.at(-1)) } })
       expect((await ui.find({ type: 'Shader' }))?.props).toMatchObject({ module: file, values: { awake: 1 } })
       const source = String((await ui.find({ type: 'Svg' }))?.props.source)
       await ui.unmount()
@@ -188,6 +188,11 @@ test('every theme names the same colors and the same style, so each of them has 
   }
   // The sidebar and the message box take the theme's color from here, so each has its own.
   expect(new Set(LOOK_IDS.map(id => JSON.stringify(LOOKS[id].theme.backdrop))).size).toBe(LOOK_IDS.length)
+})
+
+test('every scene goes by a name of its own, so that the app can give one up and still show the others', () => {
+  // When the graphics chip restarts under a scene, the app stops showing the scene of that name.
+  expect(LOOK_IDS.map(id => nameOf(LOOKS[id].theme))).toEqual([...LOOK_IDS])
 })
 
 test('the cherry bough is whole without its motion', () => {

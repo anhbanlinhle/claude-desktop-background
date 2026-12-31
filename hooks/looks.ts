@@ -1,13 +1,16 @@
-import type { ThemeSetArgs, ThemeStyle } from 'claude-code'
+import type { ThemeScene, ThemeSetArgs, ThemeStyle } from 'claude-code'
 
 import type { LookId } from '../types'
 import { makeColors } from './make-colors.js'
+
+/** What a theme paints: colors, over a live scene. */
+export type SceneTheme = ThemeSetArgs & { readonly backdrop: ThemeScene }
 
 /** One theme: its name and a few words about it, what it paints, and what the color check found. */
 export type Look = {
   name: string
   about: string
-  theme: ThemeSetArgs
+  theme: SceneTheme
   // Apart from `theme`, because an older build refuses a theme that has one.
   style: ThemeStyle
   problems: readonly string[]
@@ -294,10 +297,14 @@ const gold = makeColors({
 })
 
 /**
- * What a theme's scene goes by, and the color of the sidebar and the message box, which are dark
- * glass over it. No veil over the scene itself: the shaders dim what is behind words instead.
+ * A theme's scene, and the color of the sidebar and the message box, which are dark glass over it.
+ * No veil over the scene itself: the shaders dim what is behind words instead.
+ *
+ * Every scene goes by a name of its own. When the graphics chip restarts under a scene, the app
+ * stops showing the scene of that name until another one was on. With one name for all of them,
+ * as up to 0.15.0, that took every theme away.
  */
-const nightOver = (tint: string): ThemeSetArgs['backdrop'] => ({ scene: 'night', glass: { blur: 0, tint, opacity: 0 } })
+const sceneOf = (id: LookId, tint: string): ThemeScene => ({ scene: id, glass: { blur: 0, tint, opacity: 0 } })
 
 export const LOOKS: Readonly<Record<LookId, Look>> = {
   sakura: {
@@ -305,7 +312,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
     about: 'Falling petals',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#170f16'),
+      backdrop: sceneOf('sakura', '#170f16'),
       colors: {
         ...plum.theme,
         inputs: { dark: { ...plum.theme.inputs.dark, 'bg-user-message': '#3a2433', 'text-user-message': '#fbeaf0' } },
@@ -328,7 +335,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
     about: 'A lake in the rain',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#120e1f'),
+      backdrop: sceneOf('moonlight', '#120e1f'),
       colors: {
         ...violet.theme,
         inputs: { dark: { ...violet.theme.inputs.dark, 'bg-user-message': '#2b2145', 'text-user-message': '#f1ecfd' } },
@@ -351,7 +358,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
     about: 'Build a snowman',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#0b121d'),
+      backdrop: sceneOf('snowfall', '#0b121d'),
       colors: {
         ...ice.theme,
         inputs: { dark: { ...ice.theme.inputs.dark, 'bg-user-message': '#1a3049', 'text-user-message': '#edf5fd' } },
@@ -374,7 +381,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
     about: 'Pumpkin sunset',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#1f0c07'),
+      backdrop: sceneOf('autumn', '#1f0c07'),
       colors: {
         ...ember.theme,
         inputs: { dark: { ...ember.theme.inputs.dark, 'bg-user-message': '#87380b', 'text-user-message': '#fff2e6' } },
@@ -397,7 +404,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
     about: 'Glowing sludge',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#0b110b'),
+      backdrop: sceneOf('radioactive', '#0b110b'),
       colors: {
         ...acid.theme,
         inputs: { dark: { ...acid.theme.inputs.dark, 'bg-user-message': '#20381a', 'text-user-message': '#f1fae9' } },
@@ -420,7 +427,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
     about: 'Lava and flames',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#1a0605'),
+      backdrop: sceneOf('inferno', '#1a0605'),
       colors: {
         ...blaze.theme,
         inputs: { dark: { ...blaze.theme.inputs.dark, 'bg-user-message': '#6e1610', 'text-user-message': '#fff0ed' } },
@@ -443,7 +450,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
     about: 'They turn to you',
     theme: {
       overrideColorScheme: 'dark',
-      backdrop: nightOver('#0a1114'),
+      backdrop: sceneOf('sunflower', '#0a1114'),
       colors: {
         ...gold.theme,
         inputs: { dark: { ...gold.theme.inputs.dark, 'bg-user-message': '#1f3538', 'text-user-message': '#fff9e6' } },

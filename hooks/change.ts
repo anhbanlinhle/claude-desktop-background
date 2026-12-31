@@ -1,9 +1,10 @@
 import { atom, read, update } from 'claude-code'
-import type { EngineInterface, ThemeSetArgs, ThemeStyle } from 'claude-code'
+import type { EngineInterface, ThemeStyle } from 'claude-code'
 
 import type { LookId } from '../types'
 import { blend } from './blend'
-import { LOOKS } from './looks'
+import { isLookId, LOOKS } from './looks'
+import type { SceneTheme } from './looks'
 
 const worn = atom({ plugin: 'desktop-background', key: 'look' } as const, 'sakura')
 const scene = atom({ plugin: 'desktop-background', key: 'scene' } as const, { look: 'sakura', isAwake: true, isRising: false })
@@ -13,9 +14,16 @@ export async function lookOn($: EngineInterface): Promise<LookId> {
   return read($, worn)
 }
 
-/** The scene behind the app, and what its shader goes by: `shown` there says how it takes them. */
-export async function sceneOn($: EngineInterface): Promise<{ look: LookId; values: { awake: number; rises: number } }> {
+/**
+ * The scene the app asks for by its name, and what its shader goes by: `shown` there says how it
+ * takes them. The app may still ask for the old scene when the next one is due: that one has
+ * melted by then, and stays so.
+ */
+export async function sceneBy($: EngineInterface, name: string): Promise<{ look: LookId; values: { awake: number; rises: number } }> {
   const { look, isAwake, isRising } = await read($, scene)
+  if (isLookId(name) && name !== look) {
+    return { look: name, values: { awake: 0, rises: 0 } }
+  }
   return { look, values: { awake: isAwake ? 1 : 0, rises: isRising ? 1 : 0 } }
 }
 
@@ -32,11 +40,17 @@ const MELT_MS = 450
 /** The colors cross over one step a beat, in as many as it takes until the new scene shows. */
 const STEPS = 6
 
+/** The step at which the new scene takes over from the old one. */
+const SWAP = 2
+
 /** From the last step until the new scene has surely risen. */
 const RISE_MS = 2500
 
 /** What the app paints: a theme's own colors, or some between two while they change. */
-type Paint = { theme: ThemeSetArgs; style: ThemeStyle }
+type Paint = { theme: SceneTheme; style: ThemeStyle }
+
+/** The same paint over another scene. */
+const over = (look: LookId, { theme, style }: Paint): Paint => ({ theme: { ...theme, backdrop: { ...theme.backdrop, scene: look } }, style })
 
 let painted: Paint | undefined
 let isDrawn = false
@@ -73,7 +87,8 @@ export async function changeTo($: EngineInterface, id: LookId): Promise<boolean>
   latest += 1
   const mine = latest
   const from = painted ?? LOOKS[id]
-  const isSame = (await read($, scene)).look === id
+  const { look: old } = await read($, scene)
+  const isSame = old === id
   await Promise.all([
     update($, worn, () => id),
     update($, scene, now => ({ ...now, isAwake: isSame })),
@@ -86,7 +101,7 @@ export async function changeTo($: EngineInterface, id: LookId): Promise<boolean>
     if (mine !== latest) {
       return
     }
-    if (step === 2 && !isSame) {
+    if (step === SWAP && !isSame) {
       await update($, scene, () => ({ look: id, isAwake: true, isRising: true }))
     }
     if (step > STEPS) {
@@ -95,7 +110,8 @@ export async function changeTo($: EngineInterface, id: LookId): Promise<boolean>
       return
     }
     $.clock.after(step === 1 ? MELT_MS : step === STEPS ? RISE_MS : BEAT_MS, () => take(step + 1))
-    await paint($, step === STEPS ? LOOKS[id] : blend<Paint>(from, LOOKS[id], step / STEPS))
+    const next = step === STEPS ? LOOKS[id] : blend<Paint>(from, LOOKS[id], step / STEPS)
+    await paint($, step < SWAP ? over(old, next) : next)
   }
   await take(1)
   return isDrawn

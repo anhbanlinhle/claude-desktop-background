@@ -76,6 +76,11 @@ From the keyboard, type `/switch-theme` to go to the next theme, or `/switch-the
 
 Your choice is kept for new sessions and after a restart. Other sessions you have open change within a few seconds.
 
+### If a background stands still or is gone
+
+- **It shows but does not move.** If a background was playing when the app closed, the app shows only still pictures for the next five minutes. Wait until they are over, then switch to another theme and back.
+- **Only the colors are left.** When the computer's graphics restart, the app puts away the background that was playing. Switch to another theme and back, and it shows again. It moves once five minutes have passed and you have opened the session anew.
+
 ## Install
 
 At the prompt of a terminal session:

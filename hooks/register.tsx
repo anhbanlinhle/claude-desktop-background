@@ -3,7 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { LookId } from '../types'
 import { PRESS } from './button'
-import { changeTo, lookOn, sceneOn, wear } from './change'
+import { changeTo, lookOn, sceneBy, wear } from './change'
 import { isLookId, LOOK_IDS, LOOKS } from './looks'
 import { CLOSE, fit, narrowest } from './menu'
 import { CRATER } from './lava-still'
@@ -229,7 +229,7 @@ export const register: Register = on => {
     }
     const { Shader, Svg } = $.ui.resolve(e)
     const isDesktop = e.surface === 'desktop'
-    const { look, values } = await sceneOn($)
+    const { look, values } = await sceneBy($, e.props.scene)
     // The app finds a scene by the path written here, so each one is spelled out.
     switch (look) {
       case 'sakura':

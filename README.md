@@ -5,7 +5,7 @@ Live, interactive backgrounds for the Claude desktop app. Each is a small world 
 ## What it does
 
 - **Seven live backgrounds.** Your graphics chip draws them as you watch, with light, depth and weather. No two moments are the same.
-- **You can play with them.** The pointer stirs the air, wipes the glass, melts the frost, bends flames, is a lantern in the wood, or the sun of a field of sunflowers. A click shakes petals, drops, snow, leaves or sludge loose, throws sparks, or wakes what sleeps.
+- **You can play with them.** The pointer stirs the air, holds up an umbrella, melts the frost, bends flames, is a lantern in the wood, or the sun of a field of sunflowers. A click shakes petals, snow, leaves or sludge loose, splashes in a lake, calls down lightning, throws sparks, or wakes what sleeps.
 - **Things happen by themselves.** Lightning strikes now and then, geese or bats pass by, a leaf settles on the message box, a leak gets worse for some seconds, a volcano rumbles, a hot-air balloon drifts across the sky.
 - **The whole app matches.** Panels, text, links, buttons, code changes and your own messages take their colors from the background. It all stays dark, whatever mode Claude is in.
 - **You can always read.** The scene dims behind the words, with no blur and no panel over it.
@@ -26,9 +26,11 @@ A cherry branch in blossom hangs over a plum-black night, and pastel pink petals
 
 ### Moonlight
 
-<img src="pictures/moonlight.jpg" width="640" alt="A big moon behind wet glass on a violet night, with a stroke of lightning beside it">
+<img src="pictures/moonlight.jpg" width="640" alt="A big moon behind a mountain with a wolf on it, a lake with lotus and a frog in the rain, and a stroke of lightning">
 
-Rain runs down the window on a violet-black night, with a big bright moon in the corner. Each drop shows the sky upside down, as real drops do. Now and then lightning strikes beside your words, or only lights the clouds from inside. Your pointer wipes the glass, and a click shakes drops loose.
+A mountain lake on a violet-black night, with a big bright moon behind the ridge and lotus by the shore. Rain falls all over it: every drop makes a ring or a splash where it lands, and the leaves gather the water until they tip and pour it out. Now and then lightning strikes beside your words and shines back from the lake, or only lights the clouds from inside.
+
+Your pointer carries a clear umbrella, and no rain falls under it. Flowers open as it comes near, and the frog keeps an eye on it. Click the water and it splashes, with rings that rock the leaves. Click a leaf and it spills its water, or a flower and a petal comes off and floats on the lake. Click the sky and lightning comes down there. Click the moon and the clouds in front of it clear away. Click the frog and it hops to the next leaf, until it has had enough and dives. Someone sits on the ridge in front of the moon, too: click there, then watch the dark woods on the left.
 
 ### Snowfall
 
@@ -115,7 +117,7 @@ claude plugin marketplace remove claude-sakura
 - `hooks/change.ts` goes from one theme to another, and `hooks/blend.ts` works out the colors in between.
 - `hooks/petals.ts` is Sakura's live scene: the branch, the flowers and the falling petals.
 - `hooks/night.ts` is the still picture shown until that scene starts.
-- `hooks/rain.ts` is Moonlight's live scene, and `hooks/rain-still.ts` is its still picture. In the live scene, `storm` decides when lightning comes: the line that sets `wait` says how many seconds until the next strike. Phones show the still picture, where three strikes take turns.
+- `hooks/rain.ts` is Moonlight's live scene, and `hooks/rain-still.ts` is its still picture. In the live scene, `BOOK` is one long list of numbers with the places and sizes of the leaves and flowers in it, `seatAt` says where the frog can sit, and `storm` decides when lightning comes: the line that sets `wait` says how many seconds until the next strike. The scene uses all 24 passes that Claude allows, so something new has to join one of them. Phones show the still picture, where three strikes take turns.
 - `hooks/snow.ts` is Snowfall's live scene, and `hooks/snow-still.ts` is its still picture. The live scene takes the frost from that picture by its color, so if you change the colors there, change `drawn` in `snow.ts` to match.
 - `hooks/leaves.ts` is Autumn's live scene, and `hooks/leaves-still.ts` is its still picture. In the live scene, `shade` turns a leaf's own number into its color, and the line that sets `next` says how many seconds until the next gust. Before you change a color: orange that is only darkened turns brown, so the dark parts lean to red instead. `glow` does that for the sky, `calm` for all that lies behind words, and the surfaces in `looks.ts` have at most half as much green as red.
 - `hooks/ooze.ts` is Radioactive's live scene, and `hooks/ooze-still.ts` is its still picture. In the live scene, `DRIP` says where sludge hangs and how far it stretches, `RIPEN` how many seconds pass from one drop to the next, and `surge` makes the leak worse for some seconds now and then.

@@ -325,7 +325,7 @@ export const LOOKS: Readonly<Record<LookId, Look>> = {
   },
   moonlight: {
     name: 'Moonlight',
-    about: 'Rain and lightning',
+    about: 'A lake in the rain',
     theme: {
       overrideColorScheme: 'dark',
       backdrop: nightOver('#120e1f'),

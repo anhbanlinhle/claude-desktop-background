@@ -247,7 +247,7 @@ export const register: Register = on => {
           <Shader module="./rain.ts" values={values}>
             <Svg
               source={isDesktop ? RAIN_AT_REST : RAIN}
-              alt="A big moon on a rainy night, seen through wet glass"
+              alt="A big moon over a mountain lake in the rain, with lotus, a frog, and a wolf on the ridge"
               isInteractive
             />
           </Shader>

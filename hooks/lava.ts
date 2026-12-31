@@ -999,7 +999,7 @@ const blaze = buffer({ scale: 0.45 }, p => {
 })
 
 const flames = shapes(
-  { count: 6, cover: 1.31 },
+  { count: 6, cover: 1.1 },
   vertex => ({ at: (quad(vertex, vec2(0), vec2(size)) / size) * 2 - 1 }),
   s => blaze.sample(s.uv),
 )
@@ -1167,7 +1167,7 @@ const melt = buffer({ size: [256, 112], float: 16 }, p => {
 })
 
 const lake = shapes(
-  { count: 6, cover: 0.345 },
+  { count: 6, cover: 0.285 },
   vertex => ({ at: (quad(vertex, vec2(0), vec2(size.x, SHORE * scale())) / size) * 2 - 1 }),
   s => {
     const here = shown()
@@ -1298,7 +1298,7 @@ const split: Buffer = buffer({ size: [72, 200], float: 16 }, p => {
 })
 
 const fall = shapes(
-  { count: 6, instances: 3, cover: 0.1 },
+  { count: 6, instances: 3, cover: 0.175 },
   (vertex, instance) => {
     // Three pieces, as wide as they need to be.
     const c = quad(vertex, vec2(0), vec2(1))
@@ -1398,7 +1398,7 @@ const onBeast = (n: vec3, tone: number, at: vec2, uv: vec2) => {
 }
 
 const dragon = shapes(
-  { count: 6, cover: 0.076 },
+  { count: 6, cover: 0.096 },
   vertex => {
     const k = scale() * GROWN
     const low = vec2(eyeAt() + PIECE.xy * k)

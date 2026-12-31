@@ -5,7 +5,7 @@ Live, interactive backgrounds for the Claude desktop app. Each is a small world 
 ## What it does
 
 - **Seven live backgrounds.** Your graphics chip draws them as you watch, with light, depth and weather. No two moments are the same.
-- **You can play with them.** The pointer stirs the air, holds up an umbrella, melts the frost, bends flames, is a lantern in the wood, or the sun of a field of sunflowers. A click shakes petals, snow, leaves or sludge loose, splashes in a lake, calls down lightning, throws sparks, or wakes what sleeps.
+- **You can play with them.** The pointer stirs the air, holds up an umbrella, melts the frost, bends flames, is a lantern in the wood, or the sun of a field of sunflowers. A click shakes petals, snow, leaves or sludge loose, splashes in a lake, calls down lightning, throws sparks, or wakes what sleeps. Press on snow and drag, and you roll a ball for a snowman.
 - **Things happen by themselves.** Lightning strikes now and then, geese or bats pass by, a leaf settles on the message box, a leak gets worse for some seconds, a volcano rumbles, a hot-air balloon drifts across the sky.
 - **The whole app matches.** Panels, text, links, buttons, code changes and your own messages take their colors from the background. It all stays dark, whatever mode Claude is in.
 - **You can always read.** The scene dims behind the words, with no blur and no panel over it.

@@ -561,8 +561,8 @@ const mould = buffer({ size: [896, 448], once: true, float: 16 }, p => {
   const isFir = cell > 5.5
   return vec4(isFir ? firSnow : snow, clamp(isFir ? firDeep : deep, 0, 1), isFir ? firBed : bed, isFir ? firTip : tip)
 })
-// Of each spot: which way it faces (to the right, up), how thick its snow is (0.36 to 1; a quarter: only needles), and
-// how solid it is: from 0.7 up, the more the more open it lies. The upper half holds the same boughs without snow.
+// Of each spot: which way it faces (to the right, up), how thick its snow is (0.36 to 1; a quarter: only needles; less
+// at its edge), and how open it lies: from 0.5 up on snow, else on needles. The upper half holds the same boughs without snow.
 const boughs = buffer({ size: [896, 896], once: true, filter: 'mipmap' }, p => {
   const isBare = p.uv.y > 0.5
   const spot = vec2(p.cell - vec2(0, isBare ? 448 : 0))
@@ -572,7 +572,7 @@ const boughs = buffer({ size: [896, 896], once: true, filter: 'mipmap' }, p => {
   const under = (y: number) => step(-5, mould.at(vec2(spot + vec2(0, y))).x) * 0.25
   const there = isSnow ? smoothstep(0, 0.12, here.y) : smoothstep(0, 0.3, here.w) * (isBare || (spot.x > 448 && spot.y > 224) ? 1 : (under(2) + under(4) + under(6) + under(8)) * 0.62)
   if (there < 0.02) {
-    return vec4(0.5, 0.5, 0, 0)
+    return vec4(0.5, 0.5, 0, isBare ? 0.3 : 0.8)
   }
   const top = isSnow ? here.x : here.z
   const at = (x: number, y: number) => {
@@ -591,7 +591,7 @@ const boughs = buffer({ size: [896, 896], once: true, filter: 'mipmap' }, p => {
     dark += clamp((at(cos(turn) * far, y * far) - top) * (16 / far) * (0.75 + 0.5 * y), 0, 1)
   }
   const open = clamp(1.08 - dark / 6, 0.04, 1) * (isSnow ? 1 : 0.25 + 0.75 * here.w)
-  return vec4(clamp(n, -0.98, 0.98) * 0.5 + 0.5, (here.x > -5 ? 0.36 + 0.64 * here.y : 0.24) * there, (0.7 + 0.3 * open) * there)
+  return vec4(clamp(n, -0.98, 0.98) * 0.5 + 0.5, (here.x > -5 ? 0.36 + 0.64 * here.y : 0.24) * there, open * 0.5 + (isSnow ? 0.5 : 0))
 })
 
 // ── The firs ──
@@ -689,14 +689,13 @@ const firs = shapes(
   },
   s => {
     const own = boughs.sample(vec2(s.a.xy), max(log(length(vec2(dx(s.a.xy))) * 896) * 1.44 + 0.4, 0))
-    const there = clamp(own.w / 0.7, 0, 1)
-    const thick = own.z / max(there, 0.04)
+    const there = clamp(own.z / 0.24, 0, 1)
     const lean = vec2((own.xy * 2 - 1) * vec2(sign(s.a.z), 1))
     const n = vec3(lean, sqrt(max(1 - dot(lean, lean), 0.03)))
     // Above 1 is how much haze lies before it.
     const load = min(s.a.w, 1)
-    const isSnow = smoothstep(0.28, 0.36, thick) * step(1.1 - 0.85 * load, thick)
-    const lies = own.w > 0.7 ? own.w * 3.34 - 2.34 : 0.85
+    const isSnow = smoothstep(0.47, 0.53, own.w) * step(1.4 - 1.6 * load, own.z)
+    const lies = own.w * 2 - step(0.5, own.w)
     const warm = lamplight(vec3(LAMP, s.b.z), n, vec2(s.b.xy), 6, 0.25) * lies
     const moonlit = clamp(dot(n, MOONWARD) * 1.12 + 0.06, 0, 1)
     const light = vec3(MOON * moonlit * 1.05 * lies + DUSK * (0.62 + 0.5 * n.y) * lies * lies + AMBER * warm * 0.7)
